@@ -1,0 +1,279 @@
+// MIS Connect sample data.
+//
+// This is the one file to edit when real content arrives. Shapes follow
+// _bmad-output/specs/spec-mis-connect/data-model.md:
+//   PERSON, AFFINITY_GROUP, GROUP_ROSTER, MIS_COURSE, STAFF_ROLE, JOIN_REQUEST.
+// Group names are real MIS organizations; every officer and lead is fictional.
+// Every email must end in ua.edu (checked by src/lib/logic.test.js).
+// Dates are 'YYYY-MM-DD' strings. Freshness is never stored: it is computed
+// from last_updated against DEMO_TODAY (see src/lib/logic.js).
+
+// Fixed "today" so the presentation looks the same on any date (Fall 2026).
+export const DEMO_TODAY = '2026-11-25';
+
+// Fallback contact for Info pending entries and stale staff roles.
+export const PROGRAM_OFFICE = {
+  name: 'MIS Program Office',
+  ua_email: 'misprogramoffice@ua.edu',
+};
+
+// Demo identities behind the role switcher. In production the Hub login
+// supplies the student's name and UA email for the join-form prefill.
+export const DEMO_USERS = {
+  student: { name: 'Maya Thompson', ua_email: 'mthompson7@crimson.ua.edu' },
+  exec: { name: 'Aaliyah Brooks', ua_email: 'abrooks2@crimson.ua.edu' },
+  coordinator: { name: 'Dana Ellis', ua_email: 'dellis@ua.edu' },
+};
+
+export const ROLES = [
+  { id: 'student', label: 'Student' },
+  { id: 'exec', label: 'Group Exec (AIMS)', group_id: 'aims' },
+  { id: 'coordinator', label: 'Coordinator' },
+];
+
+// PERSON: UA-issued contacts only. opt_in_date is null because a school-issued
+// email needs no opt-in step (SPEC Constraints).
+export const people = [
+  { person_id: 'p-abrooks', name: 'Aaliyah Brooks', ua_email: 'abrooks2@crimson.ua.edu', opt_in_date: null, removal_requested: false },
+  { person_id: 'p-dkim', name: 'Daniel Kim', ua_email: 'dkim14@crimson.ua.edu', opt_in_date: null, removal_requested: false },
+  { person_id: 'p-ocarter', name: 'Omar Carter', ua_email: 'ocarter3@crimson.ua.edu', opt_in_date: null, removal_requested: false },
+  { person_id: 'p-jreyes', name: 'Jordan Reyes', ua_email: 'jreyes@crimson.ua.edu', opt_in_date: null, removal_requested: false },
+  { person_id: 'p-spatel', name: 'Sam Patel', ua_email: 'spatel4@crimson.ua.edu', opt_in_date: null, removal_requested: false },
+  { person_id: 'p-hnguyen', name: 'Hannah Nguyen', ua_email: 'hnguyen6@crimson.ua.edu', opt_in_date: null, removal_requested: false },
+  { person_id: 'p-rcollins', name: 'Rachel Collins', ua_email: 'rcollins8@crimson.ua.edu', opt_in_date: null, removal_requested: false },
+  { person_id: 'p-tbaker', name: 'Tyler Baker', ua_email: 'tbaker5@crimson.ua.edu', opt_in_date: null, removal_requested: false },
+  { person_id: 'p-lwashington', name: 'Lauren Washington', ua_email: 'lwashington@crimson.ua.edu', opt_in_date: null, removal_requested: false },
+  { person_id: 'p-mgarcia', name: 'Marco Garcia', ua_email: 'mgarcia11@crimson.ua.edu', opt_in_date: null, removal_requested: false },
+  { person_id: 'p-ajohnson', name: 'Ava Johnson', ua_email: 'ajohnson22@crimson.ua.edu', opt_in_date: null, removal_requested: false },
+  { person_id: 'p-cmorales', name: 'Chris Morales', ua_email: 'cmorales@ua.edu', opt_in_date: null, removal_requested: false },
+  { person_id: 'p-bharper', name: 'Dr. Beth Harper', ua_email: 'bharper@ua.edu', opt_in_date: null, removal_requested: false },
+  { person_id: 'p-kstone', name: 'Kevin Stone', ua_email: 'kstone@ua.edu', opt_in_date: null, removal_requested: false },
+  { person_id: 'p-nprice', name: 'Nicole Price', ua_email: 'nprice@ua.edu', opt_in_date: null, removal_requested: false },
+];
+
+// AFFINITY_GROUP. `category`, `initials`, and `channel_platform` are display
+// helpers for the mockup. group_alias_email is unused (no role-based addresses).
+export const groups = [
+  {
+    group_id: 'aims',
+    name: 'AIMS',
+    initials: 'AI',
+    category: 'Professional',
+    owner_id: 'p-abrooks',
+    description:
+      "The Association of Information Management Students is the MIS program's main professional organization. We host employer nights, speaker sessions, resume workshops, and networking trips.",
+    who_its_for: "The program's main professional org: speakers, employer nights, networking.",
+    meeting_cadence: 'Every Wednesday · 5:30 PM · Alston 10',
+    how_to_join:
+      'Send a join request below. An officer adds you to the AIMS Teams channel, where meetings and employer events are posted. Paying dues is optional for your first meeting.',
+    channel_link: '',
+    channel_platform: 'Teams',
+    channel_access_note: 'The Teams channel is members-only, so an officer has to add you.',
+    apply_link: 'https://mysource.ua.edu/organization/aims',
+    group_alias_email: null,
+    status: 'Published',
+    last_updated: '2026-11-12',
+  },
+  {
+    group_id: 'cybersecurity-club',
+    name: 'Cybersecurity Club',
+    initials: 'CY',
+    category: 'Cyber',
+    owner_id: 'p-jreyes',
+    description:
+      'Hands-on labs, CTF competitions, and talks from security professionals. No experience needed; most members start with none.',
+    who_its_for: 'For students into security, ethical hacking, and CTF competitions.',
+    meeting_cadence: 'Every other Tuesday · 6:00 PM · Alston 30',
+    how_to_join:
+      "Send a join request below. An officer adds you to the club's Teams channel, where meetings and events are posted.",
+    channel_link: '',
+    channel_platform: 'Teams',
+    channel_access_note: 'The Teams channel is private, so an officer has to add you.',
+    apply_link: 'https://mysource.ua.edu/organization/cybersecurity-club',
+    group_alias_email: null,
+    status: 'Published',
+    last_updated: '2026-11-04',
+  },
+  {
+    group_id: 'women-in-tech',
+    name: 'Women in Tech',
+    initials: 'WT',
+    category: 'Community',
+    owner_id: 'p-rcollins',
+    description:
+      'Community and mentorship for women in MIS and tech. Members are paired with an upperclass mentor and meet for study nights, panels, and conference trips.',
+    who_its_for: 'Community and mentorship for women in MIS and tech.',
+    meeting_cadence: 'First Thursday of the month · 6:00 PM · Bidgood 120',
+    how_to_join:
+      "Send a join request below. An officer adds you to the group's GroupMe, where meetups and mentor pairings are posted.",
+    channel_link: '',
+    channel_platform: 'GroupMe',
+    channel_access_note: 'The GroupMe is invite-only, so an officer has to add you.',
+    apply_link: 'https://mysource.ua.edu/organization/women-in-tech',
+    group_alias_email: null,
+    status: 'Published',
+    last_updated: '2025-09-15',
+  },
+  {
+    group_id: 'cmiss',
+    name: 'CMISS',
+    initials: 'CM',
+    category: 'Consulting',
+    owner_id: 'p-lwashington',
+    description:
+      'Case competitions and consulting-style projects with real clients. Teams of four work a business-technology problem and present their recommendation to a panel.',
+    who_its_for: 'Case competitions and consulting-style projects.',
+    meeting_cadence: 'Every Monday · 7:00 PM · Alston 222',
+    how_to_join:
+      "Send a join request below. An officer adds you to the CMISS Teams channel. New members join a case team at the start of each competition cycle.",
+    channel_link: '',
+    channel_platform: 'Teams',
+    channel_access_note: 'The Teams channel is members-only, so an officer has to add you.',
+    apply_link: 'https://mysource.ua.edu/organization/cmiss',
+    group_alias_email: null,
+    status: 'Published',
+    last_updated: '2026-10-08',
+  },
+  {
+    group_id: 'mis-ambassadors',
+    name: 'MIS Ambassadors',
+    initials: 'AM',
+    category: 'Leadership',
+    owner_id: 'p-ajohnson',
+    description:
+      'Ambassadors represent the MIS program at recruiting days, orientation, and Culverhouse events, and give tours to prospective students and families.',
+    who_its_for: 'Represent the program at recruiting and orientation events.',
+    meeting_cadence: 'Every other Friday · 12:00 PM · Alston 112',
+    how_to_join:
+      'Send a join request below to be added to the Ambassadors Teams channel. New ambassadors are chosen each spring through a short application posted there.',
+    channel_link: '',
+    channel_platform: 'Teams',
+    channel_access_note: 'The Teams channel is members-only, so an officer has to add you.',
+    apply_link: 'https://mysource.ua.edu/organization/mis-ambassadors',
+    group_alias_email: null,
+    status: 'Published',
+    last_updated: '2026-11-18',
+  },
+  {
+    group_id: 'colorstack',
+    name: 'ColorStack',
+    initials: 'CS',
+    category: 'Community',
+    owner_id: null,
+    description: '',
+    who_its_for: 'Support and community for Black and Latinx students in tech.',
+    meeting_cadence: '',
+    how_to_join: '',
+    channel_link: '',
+    channel_platform: 'Teams',
+    channel_access_note: '',
+    apply_link: '',
+    group_alias_email: null,
+    status: 'Info Pending',
+    last_updated: null,
+  },
+];
+
+// GROUP_ROSTER: exactly one primary contact per group that has officers.
+export const groupRoster = [
+  { group_id: 'aims', person_id: 'p-dkim', exec_title: 'President', term_semester: 'Fall 2026', is_primary_contact: true },
+  { group_id: 'aims', person_id: 'p-abrooks', exec_title: 'Vice President', term_semester: 'Fall 2026', is_primary_contact: false },
+  { group_id: 'aims', person_id: 'p-ocarter', exec_title: 'Events Chair', term_semester: 'Fall 2026', is_primary_contact: false },
+  { group_id: 'cybersecurity-club', person_id: 'p-jreyes', exec_title: 'President', term_semester: 'Fall 2026', is_primary_contact: true },
+  { group_id: 'cybersecurity-club', person_id: 'p-spatel', exec_title: 'VP Membership', term_semester: 'Fall 2026', is_primary_contact: false },
+  { group_id: 'women-in-tech', person_id: 'p-hnguyen', exec_title: 'Mentorship Chair', term_semester: 'Fall 2025', is_primary_contact: false },
+  { group_id: 'women-in-tech', person_id: 'p-rcollins', exec_title: 'President', term_semester: 'Fall 2025', is_primary_contact: true },
+  { group_id: 'cmiss', person_id: 'p-lwashington', exec_title: 'President', term_semester: 'Fall 2026', is_primary_contact: true },
+  { group_id: 'cmiss', person_id: 'p-tbaker', exec_title: 'Director of Cases', term_semester: 'Fall 2026', is_primary_contact: false },
+  { group_id: 'mis-ambassadors', person_id: 'p-mgarcia', exec_title: 'Tour Coordinator', term_semester: 'Fall 2026', is_primary_contact: false },
+  { group_id: 'mis-ambassadors', person_id: 'p-ajohnson', exec_title: 'Lead Ambassador', term_semester: 'Fall 2026', is_primary_contact: true },
+];
+
+// MIS_COURSE
+export const courses = [
+  { course_id: 'mis-200', code: 'MIS 200', title: 'Intro to MIS' },
+  { course_id: 'mis-221', code: 'MIS 221', title: 'Intro to Programming' },
+  { course_id: 'mis-330', code: 'MIS 330', title: 'Database Administration' },
+  { course_id: 'mis-340', code: 'MIS 340', title: 'Systems Analysis and Design' },
+];
+
+// STAFF_ROLE. selection_process is a list of plain steps ("How you're
+// selected"); selection_summary is the one-line version on the overview card.
+// An empty selection_process means the role is Info pending.
+export const staffRoles = [
+  {
+    staff_role_id: 'mis-200-ta',
+    course_id: 'mis-200',
+    role_title: 'Teaching Assistant',
+    lead_person_id: 'p-cmorales',
+    lead_title: 'Lead TA',
+    selection_summary:
+      'Finish MIS 200 with a B+ or better, submit the interest form by week 10, then a short interview with the lead TA.',
+    selection_process: [
+      'Finish MIS 200 with a B+ or better.',
+      'Fill out the TA interest form by week 10 of the semester.',
+      'The lead TA invites a few students to a 15-minute interview. Offers go out before the next semester starts.',
+    ],
+    how_to_apply:
+      "Fill out the interest form. You don't need a recommendation, and first-year students are welcome to apply.",
+    interest_link: 'https://forms.office.com/r/mis200-ta-interest',
+    last_updated: '2026-11-06',
+  },
+  {
+    staff_role_id: 'mis-221-ta',
+    course_id: 'mis-221',
+    role_title: 'Lab Assistant',
+    lead_person_id: 'p-kstone',
+    lead_title: 'Course coordinator',
+    selection_summary:
+      'Finish MIS 221 with an A- or better, then complete a short coding exercise and a lab-hours interview.',
+    selection_process: [
+      'Finish MIS 221 with an A- or better.',
+      'Submit the interest form; it asks which lab hours you can cover.',
+      'Complete a short take-home coding exercise.',
+      'Meet the course coordinator for a 20-minute conversation about helping students debug.',
+    ],
+    how_to_apply: 'Fill out the interest form any time. It is reviewed in week 12 for the following semester.',
+    interest_link: 'https://forms.office.com/r/mis221-lab-interest',
+    last_updated: '2026-09-02',
+  },
+  {
+    staff_role_id: 'mis-330-staff',
+    course_id: 'mis-330',
+    role_title: 'Student Staff',
+    lead_person_id: 'p-bharper',
+    lead_title: 'Course instructor',
+    selection_summary: 'Recommended by the course instructor, then interviewed by the Head of Student Staff.',
+    selection_process: [
+      'Do well in MIS 330. The instructor recommends students near the end of the semester.',
+      'If you are recommended, the Head of Student Staff emails you to set up an interview.',
+      'You can also ask the instructor directly whether you would be considered.',
+    ],
+    how_to_apply: 'Email the course instructor to say you are interested.',
+    interest_link: '',
+    last_updated: '2025-01-21',
+  },
+  {
+    staff_role_id: 'mis-340-staff',
+    course_id: 'mis-340',
+    role_title: 'Student Staff',
+    lead_person_id: 'p-nprice',
+    lead_title: 'Course instructor',
+    selection_summary: '',
+    selection_process: [],
+    how_to_apply: '',
+    interest_link: '',
+    last_updated: null,
+  },
+];
+
+// JOIN_REQUEST records are created in the browser session by the join form.
+// Shape: { request_id, group_id, student_name, ua_email, interest_note,
+//          submitted_at, status: 'New' | 'Added to channel' | 'Declined',
+//          reviewed_by, reviewed_at }
+export const joinRequests = [];
+
+export function createSeed() {
+  // Deep copy so session edits never mutate the module-level seed.
+  return structuredClone({ people, groups, groupRoster, courses, staffRoles, joinRequests });
+}

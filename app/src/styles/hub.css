@@ -396,6 +396,26 @@ main:focus {
   background: var(--color-hero-overlay);
 }
 
+/* Hub home: crimson wash over the photo, as on the real MIS Hub. */
+.hero-crimson .hero-overlay {
+  background: linear-gradient(rgba(158, 27, 50, 0.45), rgba(28, 25, 23, 0.35));
+}
+
+.resource-icon {
+  display: block;
+  color: var(--color-text);
+  margin-bottom: 14px;
+}
+
+.resource-new .resource-icon {
+  color: var(--color-primary);
+}
+
+.avatar-name {
+  font: 500 15px/1 var(--font-sans);
+  white-space: nowrap;
+}
+
 .hero-text {
   position: relative;
   padding: 0 var(--space-4);
@@ -1399,6 +1419,10 @@ textarea[readonly] {
 /* ---------- <640px (phone) ---------- */
 
 @media (max-width: 639px) {
+  .avatar-name {
+    display: none;
+  }
+
   .nav-inner,
   .wrap {
     padding-left: var(--gutter-mobile);

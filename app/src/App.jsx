@@ -37,6 +37,8 @@ export function parseRoute(hash) {
   if (m) return { name: 'manage', tab: 'approvals', focus: decodeURIComponent(m[1]), section: 'manage' };
   if (path === '/hub/resume-portal') return { name: 'hub', page: 'Resume Portal', section: 'resume' };
   if (path === '/hub/attendance') return { name: 'hub', page: 'Attendance', section: 'attendance' };
+  if (path === '/hub/alumni-donations') return { name: 'hub', page: 'Alumni Donations', section: 'home' };
+  if (path === '/hub/aims-dues-merch') return { name: 'hub', page: 'AIMS Dues & Merch', section: 'home' };
   return { name: 'notfound', section: null };
 }
 

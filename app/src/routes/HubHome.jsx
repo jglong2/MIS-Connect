@@ -1,39 +1,39 @@
 import { useStore } from '../state/store.jsx';
+import Hero from '../components/Hero.jsx';
+import { AttendanceIcon, DonationIcon, GroupsIcon, LinkOutIcon } from '../components/Icons.jsx';
 
-// Stub of the existing MIS Hub home. Only the Get Involved card is new (CAP-10);
-// the other cards stand in for existing Hub resources.
+// Stub of the existing MIS Hub home, matching the real Hub: a welcome hero and
+// the "Your Resources" grid. Only the Get Involved card is new (CAP-10); the
+// other cards stand in for existing Hub resources.
 const RESOURCES = [
-  { title: 'Resume Portal', text: 'Upload your resume for employer review.', tag: 'career', href: '#/hub/resume-portal' },
-  { title: 'Attendance', text: 'Check in to meetings and see your attendance.', tag: 'attendance', href: '#/hub/attendance' },
-  {
-    title: 'Get Involved',
-    text: "Groups and student jobs in the MIS program. You don't need to know anyone to join.",
-    tag: 'new',
-    href: '#/get-involved',
-    isNew: true,
-  },
+  { title: 'Attendance', tag: 'attendance', href: '#/hub/attendance', Icon: AttendanceIcon },
+  { title: 'Alumni Donations', tag: 'donations', href: '#/hub/alumni-donations', Icon: DonationIcon },
+  { title: 'AIMS Dues & Merch', tag: 'aims dues & merch', href: '#/hub/aims-dues-merch', Icon: LinkOutIcon },
+  { title: 'Get Involved', tag: 'groups & student jobs', href: '#/get-involved', Icon: GroupsIcon, isNew: true },
 ];
 
 export default function HubHome() {
   const { user } = useStore();
   const first = user.name.split(' ')[0];
   return (
-    <div className="wrap">
-      <h1 className="page-title" tabIndex={-1} data-page-title>
-        Welcome back, {first}
-      </h1>
-      <h2 className="section-title">Your Resources</h2>
-      <div className="grid">
-        {RESOURCES.map((r) => (
-          <a key={r.title} className={`card card-link resource-card${r.isNew ? ' resource-new' : ''}`} href={r.href}>
-            <h3 className="card-title">{r.title}</h3>
-            <p className="who">{r.text}</p>
-            <div className="pills">
-              <span className="pill pill-category">{r.tag}</span>
-            </div>
-          </a>
-        ))}
+    <>
+      <Hero title={`Welcome, ${first}`} subtitle="University of Alabama MIS Program Hub" tone="crimson" />
+      <div className="wrap">
+        <h2 className="section-title">Your Resources</h2>
+        <div className="grid">
+          {RESOURCES.map(({ title, tag, href, Icon, isNew }) => (
+            <a key={title} className={`card card-link resource-card${isNew ? ' resource-new' : ''}`} href={href}>
+              <span className="resource-icon" aria-hidden="true">
+                <Icon />
+              </span>
+              <h3 className="card-title">{title}</h3>
+              <div className="pills">
+                <span className="pill pill-category">{tag}</span>
+              </div>
+            </a>
+          ))}
+        </div>
       </div>
-    </div>
+    </>
   );
 }

@@ -127,6 +127,7 @@ export default function NavBar({ section }) {
             <span className="avatar-circle" aria-hidden="true">
               {initials(user.name)}
             </span>
+            <span className="avatar-name">{user.name}</span>
           </button>
           {avatarOpen && (
             <div className="avatar-menu" id="avatar-menu">

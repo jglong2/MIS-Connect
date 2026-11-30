@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { createSeed, DEMO_TODAY, DEMO_USERS, ROLES } from '../data/seed.js';
 import {
   applyPublished,
+  applyRefreshSends,
+  closeRefreshedRequests,
   emptyPublished,
   groupDiff,
   normalizePublished,
@@ -36,43 +38,57 @@ function writeSession(value) {
 }
 
 // Live data = seed + published overlay, plus the session's records.
-function buildData(seed, published, joinRequests, updateSubmissions) {
-  return { ...applyPublished(seed, published), joinRequests, updateSubmissions };
+function buildData(seed, published, joinRequests, updateSubmissions, refreshRequests) {
+  return { ...applyPublished(seed, published), joinRequests, updateSubmissions, refreshRequests };
+}
+
+function seedState(role, seed) {
+  const published = emptyPublished();
+  return {
+    role,
+    seed,
+    published,
+    refreshSelection: [],
+    data: buildData(seed, published, seed.joinRequests, seed.updateSubmissions, seed.refreshRequests),
+  };
 }
 
 function initialState() {
   const seed = createSeed();
   const saved = readSession();
-  if (!saved) {
-    const published = emptyPublished();
-    return { role: 'student', seed, published, data: buildData(seed, published, seed.joinRequests, seed.updateSubmissions) };
-  }
+  if (!saved) return seedState('student', seed);
   // Fresh seed overlaid with only what the session owns (role, join requests,
-  // update submissions, published changes), so edits to seed.js show up
-  // without a Reset.
+  // update submissions, refresh requests, published changes), so edits to
+  // seed.js show up without a Reset.
   const published = normalizePublished(saved.published);
   return {
     role: ROLES.some((r) => r.id === saved.role) ? saved.role : 'student',
     seed,
     published,
+    refreshSelection: Array.isArray(saved.refreshSelection) ? saved.refreshSelection : [],
     data: buildData(
       seed,
       published,
       Array.isArray(saved.joinRequests) ? saved.joinRequests : seed.joinRequests,
       Array.isArray(saved.updateSubmissions) ? saved.updateSubmissions : seed.updateSubmissions,
+      Array.isArray(saved.refreshRequests) ? saved.refreshRequests : seed.refreshRequests,
     ),
   };
 }
 
-// Applies a new overlay and/or submission list and rebuilds live data.
+// Applies a new overlay and/or submission list and rebuilds live data. A
+// publish turns its entry Fresh, which closes that entry's open refresh
+// request (CAP-9).
 function withPublished(s, published, updateSubmissions = s.data.updateSubmissions) {
-  return { ...s, published, data: buildData(s.seed, published, s.data.joinRequests, updateSubmissions) };
+  const data = buildData(s.seed, published, s.data.joinRequests, updateSubmissions, s.data.refreshRequests);
+  return { ...s, published, data: { ...data, refreshRequests: closeRefreshedRequests(data.refreshRequests, data, DEMO_TODAY) } };
 }
 
 const StoreContext = createContext(null);
 
 let requestCounter = 0;
 let submissionCounter = 0;
+let refreshCounter = 0;
 
 // Creates the group's open submission, or replaces it (Submission rules):
 // `patch` gets the open one (or null) and returns the parts to change.
@@ -125,6 +141,8 @@ export function StoreProvider({ children }) {
       joinRequests: state.data.joinRequests,
       updateSubmissions: state.data.updateSubmissions,
       published: state.published,
+      refreshRequests: state.data.refreshRequests,
+      refreshSelection: state.refreshSelection,
     });
   }, [state]);
 
@@ -298,17 +316,35 @@ export function StoreProvider({ children }) {
     });
   }, []);
 
+  // ---------- Content Health (slice 3b) ----------
+
+  // Which Content Health rows "Draft refresh requests" drafts for (entry keys).
+  const setRefreshSelection = useCallback((keys) => {
+    setState((s) => ({ ...s, refreshSelection: [...keys] }));
+  }, []);
+
+  // CAP-9 "Send N requests" (simulated: nothing leaves the browser).
+  const sendRefreshRequests = useCallback((items) => {
+    setState((s) => ({
+      ...s,
+      refreshSelection: [],
+      data: {
+        ...s.data,
+        refreshRequests: applyRefreshSends(s.data.refreshRequests, items, DEMO_TODAY, () => {
+          refreshCounter += 1;
+          return `rr-${Date.now().toString(36)}-${refreshCounter}`;
+        }),
+      },
+    }));
+  }, []);
+
   const resetDemo = useCallback(() => {
     try {
       window.sessionStorage.removeItem(STORAGE_KEY);
     } catch {
       // ignore
     }
-    setState((s) => {
-      const seed = createSeed();
-      const published = emptyPublished();
-      return { role: s.role, seed, published, data: buildData(seed, published, seed.joinRequests, seed.updateSubmissions) };
-    });
+    setState((s) => seedState(s.role, createSeed()));
     showToast('Demo data reset.');
   }, [showToast]);
 
@@ -331,6 +367,9 @@ export function StoreProvider({ children }) {
       publishGroupEdit,
       publishRoster,
       publishStaffEdit,
+      refreshSelection: state.refreshSelection,
+      setRefreshSelection,
+      sendRefreshRequests,
       resetDemo,
       toasts,
       showToast,
@@ -350,6 +389,8 @@ export function StoreProvider({ children }) {
     publishGroupEdit,
     publishRoster,
     publishStaffEdit,
+    setRefreshSelection,
+    sendRefreshRequests,
     resetDemo,
     showToast,
     dismissToast,

@@ -85,13 +85,14 @@ describe('Role guards', () => {
 
 describe('Manage → Approvals (CAP-12)', () => {
   it('queue count: one AIMS Pending submission shows "Approvals (1)" with one card; Manage is current', () => {
-    renderAt('#/manage', { role: 'coordinator', session: { updateSubmissions: [submission()] } });
+    renderAt('#/manage/approvals', { role: 'coordinator', session: { updateSubmissions: [submission()] } });
     expect(screen.getByRole('heading', { level: 1, name: 'Manage' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Manage', current: 'page' })).toBeInTheDocument();
     const tabs = screen.getByRole('navigation', { name: 'Manage sections' });
     const tab = within(tabs).getByRole('link', { name: 'Approvals (1)' });
     expect(tab).toHaveAttribute('aria-current', 'page');
-    expect(within(tabs).getAllByRole('link')).toHaveLength(1); // Content Health arrives in 3b
+    // Content Health is the first (default) tab; Approvals is second.
+    expect(within(tabs).getAllByRole('link').map((l) => l.textContent)).toEqual(['Content Health', 'Approvals (1)']);
     expect(screen.getAllByRole('article')).toHaveLength(1);
 
     const card = approvalCard();
@@ -325,6 +326,8 @@ describe('Manage → Approvals (CAP-12)', () => {
     renderAt('#/manage/approvals', { role: 'coordinator', session: { updateSubmissions: [cadenceSub()] } });
     screen.getByRole('heading', { level: 1, name: 'Manage' }).focus();
     await user.tab();
+    expect(screen.getByRole('link', { name: 'Content Health' })).toHaveFocus();
+    await user.tab();
     expect(screen.getByRole('link', { name: 'Approvals (1)' })).toHaveFocus();
     await user.tab();
     const ret = screen.getByRole('button', { name: 'Return' });
@@ -362,8 +365,8 @@ describe('Flow 3 → Flow 6 end to end', () => {
     expect(screen.getByRole('region', { name: 'Update status' })).toHaveTextContent('AIMS has an update waiting.');
     await user.click(screen.getByRole('link', { name: 'Manage' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Manage' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Approvals (1)' })).toBeInTheDocument();
-    const card = approvalCard();
+    await user.click(screen.getByRole('link', { name: 'Approvals (1)' }));
+    const card = await screen.findByRole('article', { name: 'AIMS' });
     expect(within(card).getByText(/Unchanged: Omar Carter \(Events Chair\)/)).toBeInTheDocument();
     await user.click(within(card).getByRole('button', { name: 'Approve' }));
     expect(screen.getByText('Nothing waiting for approval.')).toBeInTheDocument();

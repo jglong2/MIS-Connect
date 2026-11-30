@@ -1202,6 +1202,151 @@ textarea[readonly] {
   margin: 0 0 6px;
 }
 
+
+/* ---------- Content Health and refresh drafts (slice 3b) ---------- */
+
+/* Manage keeps its title and tabs in place; Approvals stays single-column. */
+.tab-panel.narrow {
+  max-width: var(--content-max);
+}
+
+.health-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.health-summary {
+  margin: 0;
+}
+
+.health-tiles {
+  list-style: none;
+  margin: var(--space-5) 0 0;
+  padding: 0;
+}
+
+.health-tiles.grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.health-tile .meta {
+  margin: 0;
+}
+
+.tile-count {
+  font: var(--type-page-title);
+  margin-top: var(--space-1);
+}
+
+.tile-stale {
+  color: var(--color-warning);
+}
+
+.tile-pending {
+  color: var(--color-pending);
+}
+
+.health-card {
+  margin-top: var(--space-5);
+  overflow-x: auto;
+}
+
+.health-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.health-table thead th {
+  text-align: left;
+  font: var(--type-meta);
+  color: var(--color-text-muted);
+  padding: 10px var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.health-table tbody th,
+.health-table td {
+  text-align: left;
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: middle;
+}
+
+.health-table tbody th {
+  font-weight: 600;
+}
+
+.health-table .meta {
+  margin: 0;
+}
+
+.health-table tbody tr:last-child th,
+.health-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.status-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Checkboxes sit inside a 44px label so the whole target is tappable. */
+.check-label,
+.draft-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  margin: 0;
+  cursor: pointer;
+}
+
+.check-label input,
+.draft-check input {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 0;
+  flex: none;
+  accent-color: var(--color-primary);
+}
+
+.check-label:has(input:disabled) {
+  cursor: not-allowed;
+}
+
+.draft-check {
+  font: inherit;
+}
+
+/* Visible label beside the table checkbox on phones only (the table header
+   names the column on wider screens). */
+.check-text {
+  display: none;
+  font: var(--type-label);
+}
+
+.draft-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.draft-card .card-head {
+  align-items: flex-start;
+}
+
+.draft-card .meta {
+  margin-top: var(--space-2);
+}
+
 /* ---------- 640–1023px ---------- */
 
 @media (max-width: 1023px) {
@@ -1488,6 +1633,64 @@ textarea[readonly] {
   .link-button {
     display: inline-flex;
     align-items: center;
+  }
+
+  /* Content Health: tiles stack; the table stacks into labeled rows. */
+  .health-tiles.grid {
+    grid-template-columns: 1fr;
+  }
+
+  .health-head .btn {
+    width: 100%;
+  }
+
+  .health-card {
+    overflow-x: visible;
+  }
+
+  .health-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .health-table,
+  .health-table tbody,
+  .health-table tr,
+  .health-table tbody th,
+  .health-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .health-table tr {
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .health-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .health-table tbody th,
+  .health-table td {
+    border: 0;
+    padding: 2px 0;
+  }
+
+  .health-table td[data-label='Type']::before,
+  .health-table td[data-label='Primary contact']::before {
+    content: attr(data-label) ': ';
+  }
+
+  .health-table td.send-cell:empty {
+    display: none;
+  }
+
+  .check-text {
+    display: inline;
   }
 }
 

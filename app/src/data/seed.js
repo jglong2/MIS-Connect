@@ -2,7 +2,8 @@
 //
 // This is the one file to edit when real content arrives. Shapes follow
 // _bmad-output/specs/spec-mis-connect/data-model.md:
-//   PERSON, AFFINITY_GROUP, GROUP_ROSTER, MIS_COURSE, STAFF_ROLE, JOIN_REQUEST.
+//   PERSON, AFFINITY_GROUP, GROUP_ROSTER, MIS_COURSE, STAFF_ROLE, JOIN_REQUEST,
+//   UPDATE_SUBMISSION, REFRESH_REQUEST.
 // Group names are real MIS organizations; every officer and lead is fictional.
 // Every email must end in ua.edu (checked by src/lib/logic.test.js).
 // Dates are 'YYYY-MM-DD' strings. Freshness is never stored: it is computed
@@ -322,7 +323,84 @@ export const joinRequests = [
 //   reviewed_by, reviewed_at, published_at }
 export const updateSubmissions = [];
 
+// REFRESH_REQUEST (CAP-9). Created in the browser session by "Send N
+// requests" on the refresh drafts page; nothing is emailed. status is 'Sent'
+// while open and 'Published' once the entry is published (Fresh). Overdue is
+// derived: due_date is before DEMO_TODAY and the entry is still not Fresh.
+// follow_up_count counts sends after the first (max 2). sent_at is the most
+// recent send and ai_draft_message the message sent then; a follow-up's
+// message cites the send before it (previous_sent_at), worded exactly as
+// draftRefreshMessage words it (checked in logic-content-health.test.js).
+// Shape: { request_id, entry_type: 'group' | 'staff', entry_id, semester,
+//   recipient_name, recipient_email, ai_draft_message, prefilled_snapshot,
+//   first_sent_at, previous_sent_at, sent_at, due_date, follow_up_count,
+//   status, closed_at }
+// Two are waiting when the demo starts, on entries that are still stale:
+// Women in Tech is Overdue with 1 follow-up sent (one more allowed): sent
+// Oct 23, followed up Nov 6. MIS 330 is Overdue with 2 of 2 follow-ups sent:
+// sent Oct 7, followed up Oct 21 and Nov 4.
+export const refreshRequests = [
+  {
+    request_id: 'rr-seed-wit',
+    entry_type: 'group',
+    entry_id: 'women-in-tech',
+    semester: 'Fall 2026',
+    recipient_name: 'Rachel Collins',
+    recipient_email: 'rcollins8@crimson.ua.edu',
+    ai_draft_message:
+      "Hi Rachel,\n\nFollowing up on my note from Oct 23, 2026: we still need the Fall 2026 refresh of Women in Tech's page in Get Involved on the MIS Hub. Here's what we have on file: meets First Thursday of the month · 6:00 PM · Bidgood 120; officers Rachel Collins (President), Hannah Nguyen (Mentorship Chair). Could you confirm or correct this by Nov 20, 2026? Replying with your current officer list is enough.\n\nThanks,\nDana Ellis",
+    prefilled_snapshot: {
+      name: 'Women in Tech',
+      meeting_cadence: 'First Thursday of the month · 6:00 PM · Bidgood 120',
+      officers: [
+        { name: 'Rachel Collins', exec_title: 'President', ua_email: 'rcollins8@crimson.ua.edu' },
+        { name: 'Hannah Nguyen', exec_title: 'Mentorship Chair', ua_email: 'hnguyen6@crimson.ua.edu' },
+      ],
+      last_updated: '2025-09-15',
+    },
+    first_sent_at: '2026-10-23',
+    previous_sent_at: '2026-10-23',
+    sent_at: '2026-11-06',
+    due_date: '2026-11-20',
+    follow_up_count: 1,
+    status: 'Sent',
+    closed_at: null,
+  },
+  {
+    request_id: 'rr-seed-mis330',
+    entry_type: 'staff',
+    entry_id: 'mis-330-staff',
+    semester: 'Fall 2026',
+    recipient_name: 'Dr. Beth Harper',
+    recipient_email: 'bharper@ua.edu',
+    ai_draft_message:
+      "Hi Dr. Harper,\n\nFollowing up on my note from Oct 21, 2026: we still need the Fall 2026 refresh of the MIS 330 Student Staff page in Get Involved on the MIS Hub. Here's what we have on file: how students are selected: Do well in MIS 330. The instructor recommends students near the end of the semester. If you are recommended, the Head of Student Staff emails you to set up an interview. You can also ask the instructor directly whether you would be considered; how to apply: Email the course instructor to say you are interested. Could you confirm or correct this by Nov 18, 2026?\n\nThanks,\nDana Ellis",
+    prefilled_snapshot: {
+      name: 'MIS 330 Student Staff',
+      how_to_apply: 'Email the course instructor to say you are interested.',
+      lead: { name: 'Dr. Beth Harper', ua_email: 'bharper@ua.edu' },
+      last_updated: '2025-01-21',
+    },
+    first_sent_at: '2026-10-07',
+    previous_sent_at: '2026-10-21',
+    sent_at: '2026-11-04',
+    due_date: '2026-11-18',
+    follow_up_count: 2,
+    status: 'Sent',
+    closed_at: null,
+  },
+];
+
 export function createSeed() {
   // Deep copy so session edits never mutate the module-level seed.
-  return structuredClone({ people, groups, groupRoster, courses, staffRoles, joinRequests, updateSubmissions });
+  return structuredClone({
+    people,
+    groups,
+    groupRoster,
+    courses,
+    staffRoles,
+    joinRequests,
+    updateSubmissions,
+    refreshRequests,
+  });
 }

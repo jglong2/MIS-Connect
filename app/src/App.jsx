@@ -12,6 +12,7 @@ import RosterUpdate from './routes/RosterUpdate.jsx';
 import JoinRequests from './routes/JoinRequests.jsx';
 import Manage from './routes/Manage.jsx';
 import EditStaffRole from './routes/EditStaffRole.jsx';
+import RefreshDrafts from './routes/RefreshDrafts.jsx';
 import { useStore } from './state/store.jsx';
 import { canEditGroup, canHandleRequests, isCoordinator } from './lib/logic.js';
 
@@ -28,8 +29,10 @@ export function parseRoute(hash) {
   if (m) return { name: 'staff', id: decodeURIComponent(m[1]), section: 'get-involved' };
   m = /^\/staff\/([^/]+)\/edit$/.exec(path);
   if (m) return { name: 'staff-edit', id: decodeURIComponent(m[1]), section: 'get-involved' };
-  // Until slice 3b adds Content Health, Manage opens the Approvals tab.
-  if (path === '/manage' || path === '/manage/approvals') return { name: 'manage', tab: 'approvals', section: 'manage' };
+  // Content Health is Manage's default tab.
+  if (path === '/manage' || path === '/manage/content-health') return { name: 'manage', tab: 'content-health', section: 'manage' };
+  if (path === '/manage/approvals') return { name: 'manage', tab: 'approvals', section: 'manage' };
+  if (path === '/manage/refresh') return { name: 'manage-refresh', section: 'manage' };
   m = /^\/manage\/approvals\/([^/]+)$/.exec(path);
   if (m) return { name: 'manage', tab: 'approvals', focus: decodeURIComponent(m[1]), section: 'manage' };
   if (path === '/hub/resume-portal') return { name: 'hub', page: 'Resume Portal', section: 'resume' };
@@ -48,7 +51,8 @@ function useHashRoute() {
 }
 
 // Edit, roster, and Join requests pages need the group's own Exec or the
-// Coordinator; Manage and staff edit are Coordinator only. Anyone else gets
+// Coordinator; Manage (Content Health, Approvals, refresh drafts) and staff
+// edit are Coordinator only. Anyone else gets
 // Not found.
 function renderRoute(route, role) {
   switch (route.name) {
@@ -70,6 +74,8 @@ function renderRoute(route, role) {
       return isCoordinator(role) ? <EditStaffRole id={route.id} /> : <NotFound />;
     case 'manage':
       return isCoordinator(role) ? <Manage tab={route.tab} focusGroup={route.focus} /> : <NotFound />;
+    case 'manage-refresh':
+      return isCoordinator(role) ? <RefreshDrafts /> : <NotFound />;
     case 'hub':
       return <HubStub page={route.page} />;
     default:

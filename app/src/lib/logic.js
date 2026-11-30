@@ -495,3 +495,267 @@ export function submissionChanges(submission, live) {
     : null;
   return { fields, roster };
 }
+
+// ---------- Content Health and refresh requests (slice 3b) ----------
+
+// Refresh requests are due two weeks after they are sent. Each entry allows
+// the first request plus at most 2 follow-ups (data-model.md REFRESH_REQUEST).
+export const REFRESH_DUE_DAYS = 14;
+export const MAX_FOLLOW_UPS = 2;
+
+// 'YYYY-MM-DD' plus n days, computed in UTC so time zones never shift it.
+export function addDays(value, n) {
+  const d = parseYmd(value);
+  if (!d) return null;
+  const t = new Date(Date.UTC(d.year, d.month - 1, d.day + n));
+  const pad = (x) => String(x).padStart(2, '0');
+  return `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`;
+}
+
+export function refreshDueDate(today) {
+  return addDays(today, REFRESH_DUE_DAYS);
+}
+
+export const entryKey = (type, id) => `${type}:${id}`;
+
+// The entry's open request (stored status 'Sent'). Overdue is derived from
+// the due date; a publish closes the request (status 'Published').
+export function openRefreshRequestFor(type, id, requests) {
+  return (requests || []).find((r) => r.entry_type === type && r.entry_id === id && r.status === 'Sent') || null;
+}
+
+export function isOverdue(request, today) {
+  const n = daysBetween(request?.due_date, today);
+  return n !== null && n > 0;
+}
+
+// Request status for a Content Health row. Fresh entries never show one.
+//   null       no open request: stale and pending rows are selectable
+//   'sent'     "Request sent · due {date}", not selectable until it is overdue
+//   'overdue'  "Overdue", selectable for a follow-up
+//   'maxed'    "Overdue · 2 of 2 follow-ups sent", not selectable
+export function refreshRequestState(request, today) {
+  if (!request) return { state: null, label: '', pill: null };
+  if (!isOverdue(request, today)) {
+    return { state: 'sent', label: `Request sent · due ${formatDate(request.due_date)}`, pill: 'fresh' };
+  }
+  const used = request.follow_up_count || 0;
+  if (used >= MAX_FOLLOW_UPS) {
+    return { state: 'maxed', label: `Overdue · ${used} of ${MAX_FOLLOW_UPS} follow-ups sent`, pill: 'pending' };
+  }
+  return { state: 'overdue', label: 'Overdue', pill: 'stale' };
+}
+
+function nounCount(n, singular) {
+  return `${n} ${singular}${n === 1 ? '' : 's'}`;
+}
+
+function groupsAndRoles(groups, roles) {
+  return [groups && nounCount(groups, 'group'), roles && nounCount(roles, 'staff role')].filter(Boolean).join(' and ');
+}
+
+// "2 groups and 1 staff role need review. 1 group is info pending."
+export function contentHealthSummary(counts) {
+  const stale = counts.staleGroups + counts.staleStaff;
+  const pending = counts.pendingGroups + counts.pendingStaff;
+  if (!stale && !pending) return 'Every group is up to date this semester.';
+  const parts = [];
+  if (stale) parts.push(`${groupsAndRoles(counts.staleGroups, counts.staleStaff)} ${stale === 1 ? 'needs' : 'need'} review.`);
+  if (pending) parts.push(`${groupsAndRoles(counts.pendingGroups, counts.pendingStaff)} ${pending === 1 ? 'is' : 'are'} info pending.`);
+  return parts.join(' ');
+}
+
+// Every group and staff role with its freshness, contact, and request state.
+export function contentHealth(data, refreshRequests, today) {
+  const people = new Map(data.people.map((p) => [p.person_id, p]));
+  const courses = new Map((data.courses || []).map((c) => [c.course_id, c]));
+  const groupRows = data.groups.map((g) => {
+    const officers = officersFor(g.group_id, data.groupRoster, data.people);
+    const primary = officers.find((o) => o.is_primary_contact) || null;
+    return {
+      key: entryKey('group', g.group_id),
+      type: 'group',
+      id: g.group_id,
+      name: g.name,
+      typeLabel: 'Group',
+      entry: g,
+      officers,
+      freshness: groupFreshness(g, today),
+      contact: primary ? { name: primary.person.name, ua_email: primary.person.ua_email, title: primary.exec_title } : null,
+    };
+  });
+  const staffRows = data.staffRoles.map((r) => {
+    const course = courses.get(r.course_id);
+    const lead = people.get(r.lead_person_id);
+    return {
+      key: entryKey('staff', r.staff_role_id),
+      type: 'staff',
+      id: r.staff_role_id,
+      name: `${course ? course.code : r.course_id} ${r.role_title}`,
+      typeLabel: 'Staff role',
+      entry: r,
+      course,
+      freshness: staffRoleFreshness(r, today),
+      contact: lead && !lead.removal_requested ? { name: lead.name, ua_email: lead.ua_email, title: r.lead_title } : null,
+    };
+  });
+  const rows = [...groupRows, ...staffRows].map((row) => {
+    const fresh = row.freshness.state === FRESHNESS.FRESH;
+    const request = fresh ? null : openRefreshRequestFor(row.type, row.id, refreshRequests);
+    const status = refreshRequestState(request, today);
+    const selectable = !fresh && (status.state === null || status.state === 'overdue');
+    return { ...row, request, status, selectable };
+  });
+  const count = (type, state) => rows.filter((r) => r.type === type && r.freshness.state === state).length;
+  const counts = {
+    fresh: rows.filter((r) => r.freshness.state === FRESHNESS.FRESH).length,
+    stale: rows.filter((r) => r.freshness.state === FRESHNESS.STALE).length,
+    pending: rows.filter((r) => r.freshness.state === FRESHNESS.PENDING).length,
+    staleGroups: count('group', FRESHNESS.STALE),
+    staleStaff: count('staff', FRESHNESS.STALE),
+    pendingGroups: count('group', FRESHNESS.PENDING),
+    pendingStaff: count('staff', FRESHNESS.PENDING),
+  };
+  return { rows, counts, allFresh: counts.fresh === rows.length, summary: contentHealthSummary(counts) };
+}
+
+// "Here's what we have on file: a; b." Items lose their own final period so
+// the line never reads "considered.; how to apply" or "interested..".
+const onFileLine = (items) => `Here's what we have on file: ${items.map((t) => t.replace(/\.$/, '')).join('; ')}.`;
+
+function greetingName(contact) {
+  if (!contact?.name) return '';
+  const words = contact.name.trim().split(/\s+/);
+  if (/^dr\.?$/i.test(words[0]) && words.length > 1) return `Dr. ${words[words.length - 1]}`;
+  return words[0];
+}
+
+// What is on file now, kept on REFRESH_REQUEST.prefilled_snapshot.
+export function refreshSnapshot(row) {
+  const e = row.entry;
+  if (row.type === 'group') {
+    return {
+      name: e.name,
+      description: e.description || '',
+      who_its_for: e.who_its_for || '',
+      meeting_cadence: e.meeting_cadence || '',
+      how_to_join: e.how_to_join || '',
+      officers: (row.officers || []).map((o) => ({ name: o.person.name, exec_title: o.exec_title, ua_email: o.person.ua_email })),
+      last_updated: e.last_updated || null,
+    };
+  }
+  return {
+    name: row.name,
+    selection_process: [...(e.selection_process || [])],
+    how_to_apply: e.how_to_apply || '',
+    interest_link: e.interest_link || '',
+    lead: row.contact ? { name: row.contact.name, ua_email: row.contact.ua_email } : null,
+    last_updated: e.last_updated || null,
+  };
+}
+
+// The "AI" draft: a deterministic local template filled with the entry's
+// current info. Nothing is generated remotely and nothing is sent.
+// `row` is a Content Health row; a row with an open (overdue) request gets
+// follow-up wording.
+export function draftRefreshMessage(row, dueDate, { today, signer = 'MIS Program Coordinator' } = {}) {
+  const name = greetingName(row.contact);
+  const hi = name ? `Hi ${name},` : `Hi ${row.name} officers,`;
+  const term = semesterOf(today)?.label || 'semester';
+  const due = formatDate(dueDate);
+  const pending = row.freshness?.state === FRESHNESS.PENDING;
+  const page = row.type === 'group' ? `${row.name}'s page` : `the ${row.name} page`;
+  const lead = row.request
+    ? `Following up on my note from ${formatDate(row.request.sent_at)}: we still need the ${term} refresh of ${page} in Get Involved on the MIS Hub.`
+    : `It's time for the ${term} refresh of ${page} in Get Involved on the MIS Hub.`;
+  const e = row.entry;
+  let body;
+  if (row.type === 'group') {
+    if (pending) {
+      body =
+        `We don't have any details for ${row.name} yet. Could you send a short description, who it's for, ` +
+        `when and where you meet, how students join, and your current officers with their UA emails by ${due}?`;
+    } else {
+      const onFile = [];
+      if (e.meeting_cadence) onFile.push(`meets ${e.meeting_cadence}`);
+      const officers = (row.officers || []).map((o) => `${o.person.name} (${o.exec_title})`);
+      onFile.push(officers.length ? `officers ${officers.join(', ')}` : 'no officers listed');
+      body =
+        `${onFileLine(onFile)} Could you confirm or correct this by ${due}? ` +
+        'Replying with your current officer list is enough.';
+    }
+  } else if (pending) {
+    body =
+      `We don't have details for ${row.name} yet. Could you send how students are selected and how they ` +
+      `can show interest by ${due}?`;
+  } else {
+    const onFile = [`how students are selected: ${(e.selection_process || []).join(' ')}`];
+    if (e.how_to_apply) onFile.push(`how to apply: ${e.how_to_apply}`);
+    if (e.interest_link) onFile.push(`interest form: ${e.interest_link}`);
+    body = `${onFileLine(onFile)} Could you confirm or correct this by ${due}?`;
+  }
+  return `${hi}\n\n${lead} ${body}\n\nThanks,\n${signer}`;
+}
+
+// A publish (Approve, or a Coordinator save) refreshes last_updated, so the
+// entry turns Fresh; any request sent before that publish is then closed.
+export function closeRefreshedRequests(requests, data, today) {
+  let changed = false;
+  const next = (requests || []).map((r) => {
+    if (r.status !== 'Sent') return r;
+    const entry =
+      r.entry_type === 'group'
+        ? data.groups.find((g) => g.group_id === r.entry_id)
+        : data.staffRoles.find((s) => s.staff_role_id === r.entry_id);
+    if (!entry) return r;
+    const f = r.entry_type === 'group' ? groupFreshness(entry, today) : staffRoleFreshness(entry, today);
+    const since = daysBetween(r.sent_at, entry.last_updated);
+    if (f.state !== FRESHNESS.FRESH || since === null || since < 0) return r;
+    changed = true;
+    return { ...r, status: 'Published', closed_at: entry.last_updated };
+  });
+  return changed ? next : requests;
+}
+
+// Records sent from the drafts page. Each item: { entry_type, entry_id,
+// recipient_name, recipient_email, message, snapshot }. An entry with an open
+// request gets a follow-up (follow_up_count + 1, new due date) instead of a
+// second record; one already at the follow-up limit is left alone.
+export function applyRefreshSends(requests, items, today, idFor) {
+  let next = [...(requests || [])];
+  const due = refreshDueDate(today);
+  const term = semesterOf(today)?.label || '';
+  for (const item of items) {
+    const base = {
+      semester: term,
+      recipient_name: item.recipient_name || '',
+      recipient_email: item.recipient_email.trim().toLowerCase(),
+      ai_draft_message: item.message,
+      prefilled_snapshot: item.snapshot || null,
+      sent_at: today,
+      due_date: due,
+      status: 'Sent',
+      closed_at: null,
+    };
+    const open = openRefreshRequestFor(item.entry_type, item.entry_id, next);
+    if (open) {
+      if ((open.follow_up_count || 0) >= MAX_FOLLOW_UPS) continue;
+      next = next.map((r) =>
+        r === open
+          ? { ...r, ...base, previous_sent_at: open.sent_at, follow_up_count: (open.follow_up_count || 0) + 1 }
+          : r,
+      );
+    } else {
+      next.push({
+        request_id: idFor(item),
+        entry_type: item.entry_type,
+        entry_id: item.entry_id,
+        first_sent_at: today,
+        previous_sent_at: null,
+        follow_up_count: 0,
+        ...base,
+      });
+    }
+  }
+  return next;
+}

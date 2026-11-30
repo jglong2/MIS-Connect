@@ -3,11 +3,12 @@ import { useStore } from '../state/store.jsx';
 import { formatMonthYear, pendingSubmissions, revisionOf, submissionChanges } from '../lib/logic.js';
 import Tabs from '../components/Tabs.jsx';
 import ApprovalCard from '../components/ApprovalCard.jsx';
+import ContentHealth from '../components/ContentHealth.jsx';
 
-// Manage (Coordinator only). Until slice 3b adds Content Health as the default
-// tab, only the Approvals tab is shown, so the demo never lands on an empty
-// Content Health panel.
-export default function Manage({ focusGroup }) {
+// Manage (Coordinator only): Content Health (default tab) and Approvals. The
+// title and tabs stay in place on both tabs; Approvals keeps the single-column
+// width below the tabs.
+export default function Manage({ tab = 'content-health', focusGroup }) {
   const { data, published, today, approveSubmission, returnSubmission, showToast } = useStore();
   const queue = pendingSubmissions(data.updateSubmissions).filter((s) =>
     data.groups.some((g) => g.group_id === s.group_id),
@@ -60,7 +61,7 @@ export default function Manage({ focusGroup }) {
   const count = queue.length;
 
   return (
-    <div className="wrap narrow">
+    <div className="wrap">
       <div className="page-head">
         <h1 className="page-title" tabIndex={-1} data-page-title>
           Manage
@@ -68,38 +69,45 @@ export default function Manage({ focusGroup }) {
       </div>
       <Tabs
         label="Manage sections"
-        active="approvals"
-        tabs={[{ id: 'approvals', label: count > 0 ? `Approvals (${count})` : 'Approvals', href: '#/manage/approvals' }]}
+        active={tab}
+        tabs={[
+          { id: 'content-health', label: 'Content Health', href: '#/manage/content-health' },
+          { id: 'approvals', label: count > 0 ? `Approvals (${count})` : 'Approvals', href: '#/manage/approvals' },
+        ]}
       />
 
-      <section className="tab-panel" aria-label="Approvals">
-        {count === 0 ? (
-          <div className="card empty-card">
-            <p className="empty-line" tabIndex={-1} ref={emptyRef}>
-              Nothing waiting for approval.
-            </p>
-          </div>
-        ) : (
-          queue.map((sub) => {
-            const group = data.groups.find((g) => g.group_id === sub.group_id);
-            return (
-              <ApprovalCard
-                key={sub.submission_id}
-                submission={sub}
-                group={group}
-                changes={submissionChanges(sub, data)}
-                liveChanged={revisionOf(published, sub.group_id) > (sub.base_revision ?? 0)}
-                routeFocus={focusGroup === sub.group_id}
-                headingRef={(el) => {
-                  headingRefs.current[sub.submission_id] = el;
-                }}
-                onApprove={() => approve(sub, group)}
-                onReturn={(note) => sendBack(sub, group, note)}
-              />
-            );
-          })
-        )}
-      </section>
+      {tab === 'approvals' ? (
+        <section className="tab-panel narrow" aria-label="Approvals">
+          {count === 0 ? (
+            <div className="card empty-card">
+              <p className="empty-line" tabIndex={-1} ref={emptyRef}>
+                Nothing waiting for approval.
+              </p>
+            </div>
+          ) : (
+            queue.map((sub) => {
+              const group = data.groups.find((g) => g.group_id === sub.group_id);
+              return (
+                <ApprovalCard
+                  key={sub.submission_id}
+                  submission={sub}
+                  group={group}
+                  changes={submissionChanges(sub, data)}
+                  liveChanged={revisionOf(published, sub.group_id) > (sub.base_revision ?? 0)}
+                  routeFocus={focusGroup === sub.group_id}
+                  headingRef={(el) => {
+                    headingRefs.current[sub.submission_id] = el;
+                  }}
+                  onApprove={() => approve(sub, group)}
+                  onReturn={(note) => sendBack(sub, group, note)}
+                />
+              );
+            })
+          )}
+        </section>
+      ) : (
+        <ContentHealth />
+      )}
     </div>
   );
 }

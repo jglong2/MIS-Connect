@@ -61,8 +61,8 @@ describe('contentHealth (seed, demo today 2026-11-25)', () => {
   const health = contentHealth(live(), live().refreshRequests, DEMO_TODAY);
 
   it('lists every group and staff role with correct counts and summary', () => {
-    expect(health.rows).toHaveLength(11);
-    expect(health.counts).toMatchObject({ fresh: 4, stale: 3, pending: 4, staleGroups: 2, staleStaff: 1, pendingGroups: 1, pendingStaff: 3 });
+    expect(health.rows).toHaveLength(12);
+    expect(health.counts).toMatchObject({ fresh: 5, stale: 3, pending: 4, staleGroups: 2, staleStaff: 1, pendingGroups: 1, pendingStaff: 3 });
     expect(health.summary).toBe('2 groups and 1 staff role need review. 1 group and 3 staff roles are info pending.');
     expect(health.allFresh).toBe(false);
   });

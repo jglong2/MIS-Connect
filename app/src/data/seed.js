@@ -71,6 +71,8 @@ export const people = [
   { person_id: 'p-mwaldron', name: 'Molly Waldron', ua_email: 'mwaldron@crimson.ua.edu', opt_in_date: null, removal_requested: false },
   { person_id: 'p-egarcia', name: 'Emily Garcia', ua_email: 'egarcia7@crimson.ua.edu', opt_in_date: null, removal_requested: false },
   { person_id: 'p-jnguyen', name: 'James Nguyen', ua_email: 'jnguyen9@crimson.ua.edu', opt_in_date: null, removal_requested: false },
+  // Program Support lead: fictional (made up for the demo).
+  { person_id: 'p-mhayes', name: 'Morgan Hayes', ua_email: 'mhayes4@crimson.ua.edu', opt_in_date: null, removal_requested: false },
 ];
 
 // AFFINITY_GROUP. `category`, `initials`, and `channel_platform` are display
@@ -215,6 +217,8 @@ export const courses = [
   { course_id: 'mis-321', code: 'MIS 321', title: 'Business Programming II' },
   { course_id: 'mis-405', code: 'MIS 405', title: 'Enterprise Network & Security' },
   { course_id: 'mis-430', code: 'MIS 430', title: 'Systems Analysis & Design I' },
+  // Not a course: Program Support works for the MIS Program Office.
+  { course_id: 'mis-program', code: 'MIS Program', title: 'Program Support' },
 ];
 
 // STAFF_ROLE. lead_person_ids lists the lead TAs in order (the first is the
@@ -311,6 +315,27 @@ export const staffRoles = [
     how_to_apply: '',
     interest_link: '',
     last_updated: null,
+  },
+  // Program Support (made up for the demo): student assistants who help the
+  // MIS Program Office with events, advising check-ins, and the MIS Hub.
+  {
+    staff_role_id: 'mis-program-support',
+    course_id: 'mis-program',
+    role_title: 'Student Assistant',
+    lead_person_ids: ['p-mhayes'],
+    lead_title: 'Lead Student Assistant',
+    selection_summary:
+      'Apply through the interest form, then a short interview with the Program Office. No specific course grade required.',
+    selection_process: [
+      'Be a declared MIS major with at least two semesters left before graduating.',
+      'Fill out the Program Support interest form. It asks which weekday hours you can cover.',
+      'The lead student assistant and a Program Office staff member hold a 15-minute interview.',
+      'New assistants start at the beginning of the next semester and work about 8 hours a week.',
+    ],
+    how_to_apply:
+      'Fill out the interest form any time. Applications are reviewed in week 10 for the next semester. Tasks include staffing MIS events, helping with advising check-ins, and keeping MIS Hub pages up to date.',
+    interest_link: 'https://forms.office.com/r/mis-program-support-interest',
+    last_updated: '2026-11-10',
   },
 ];
 

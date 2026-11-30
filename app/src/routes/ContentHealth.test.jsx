@@ -81,9 +81,9 @@ describe('Manage → Content Health (CAP-9)', () => {
       screen.getByText('2 groups and 1 staff role need review. 1 group and 3 staff roles are info pending.'),
     ).toBeInTheDocument();
     const tiles = within(screen.getByRole('list', { name: 'Summary' })).getAllByRole('listitem');
-    expect(tiles.map((t) => t.textContent)).toEqual(['Up to date4', 'Needs review3', 'Info pending4']);
+    expect(tiles.map((t) => t.textContent)).toEqual(['Up to date5', 'Needs review3', 'Info pending4']);
     // Every group and staff role, each with a freshness pill as text.
-    expect(within(table()).getAllByRole('row')).toHaveLength(12);
+    expect(within(table()).getAllByRole('row')).toHaveLength(13); // header + 12 entries
     expect(within(healthRow('AIMS')).getByText('Needs review · Updated Mar 2026')).toHaveClass('pill-stale');
     expect(within(healthRow('ColorStack')).getByText('Info pending')).toHaveClass('pill-pending');
     expect(within(healthRow('ColorStack')).getByText('Jaimee Douglas')).toBeInTheDocument();
@@ -145,7 +145,7 @@ describe('Manage → Content Health (CAP-9)', () => {
     expect(screen.getByText('Every group is up to date this semester.')).toBeInTheDocument();
     expect(draftButton()).toBeDisabled();
     expect(within(table()).queryAllByRole('checkbox')).toHaveLength(0);
-    expect(within(screen.getByRole('list', { name: 'Summary' })).getAllByRole('listitem')[0]).toHaveTextContent('Up to date11');
+    expect(within(screen.getByRole('list', { name: 'Summary' })).getAllByRole('listitem')[0]).toHaveTextContent('Up to date12');
   });
 
   it('nothing checked disables Draft refresh requests', async () => {
@@ -401,7 +401,7 @@ describe('Review fixes', () => {
     const t = table();
     expect(t).toHaveAttribute('role', 'table');
     expect(within(t).getAllByRole('columnheader')).toHaveLength(5);
-    expect(within(t).getAllByRole('rowheader')).toHaveLength(11);
+    expect(within(t).getAllByRole('rowheader')).toHaveLength(12);
     expect(within(healthRow('AIMS')).getAllByRole('cell')).toHaveLength(4);
   });
 

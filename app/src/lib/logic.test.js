@@ -175,8 +175,8 @@ describe('officersFor and seed integrity', () => {
     }
   });
 
-  it('has six staff roles', () => {
-    expect(staffRoles.map((r) => r.course_id)).toEqual(['mis-200', 'mis-221', 'mis-330', 'mis-321', 'mis-405', 'mis-430']);
+  it('has seven staff roles, including Program Support', () => {
+    expect(staffRoles.map((r) => r.course_id)).toEqual(['mis-200', 'mis-221', 'mis-330', 'mis-321', 'mis-405', 'mis-430', 'mis-program']);
   });
 
   it('every staff lead is a known person', () => {
@@ -196,7 +196,10 @@ describe('staffLeads', () => {
     expect(names('mis-330-staff')).toEqual(['Colin Bruyns']);
     expect(names('mis-430-staff')).toEqual(['Jykia Miller', 'Emily Garcia', 'James Nguyen']);
     expect(names('mis-405-staff')).toEqual([]);
-    for (const r of staffRoles) if (r.lead_person_ids.length) expect(r.lead_title).toBe('Lead TA');
+    expect(names('mis-program-support')).toEqual(['Morgan Hayes']);
+    for (const r of staffRoles) {
+      if (r.lead_person_ids.length && r.course_id !== 'mis-program') expect(r.lead_title).toBe('Lead TA');
+    }
   });
 
   it('skips people who requested removal and accepts a Map', () => {

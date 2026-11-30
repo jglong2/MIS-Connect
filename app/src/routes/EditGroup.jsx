@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useStore } from '../state/store.jsx';
-import { GROUP_FIELDS, groupDiff, openSubmissionFor } from '../lib/logic.js';
+import { formatMonthYear, GROUP_FIELDS, groupDiff, isCoordinator, openSubmissionFor } from '../lib/logic.js';
 import Breadcrumb from '../components/Breadcrumb.jsx';
 import NotFound from './NotFound.jsx';
 
@@ -18,12 +18,15 @@ const REQUIRED_ERRORS = {
   how_to_join: 'Add how to join.',
 };
 
-// Exec edit (CAP-7). If the group has an open submission, the form shows that
-// version and resubmitting replaces it. Live group data is never changed here.
+// Edit group (CAP-7).
+// Exec: if the group has an open submission, the form shows that version and
+// resubmitting replaces it. Live group data is never changed by the Exec.
+// Coordinator: the form shows the live entry and "Save" publishes directly.
 export default function EditGroup({ id }) {
-  const { data, submitEdit, showToast } = useStore();
+  const { data, role, today, submitEdit, publishGroupEdit, showToast } = useStore();
+  const coordinator = isCoordinator(role);
   const group = data.groups.find((g) => g.group_id === id);
-  const open = group ? openSubmissionFor(group.group_id, data.updateSubmissions) : null;
+  const open = group && !coordinator ? openSubmissionFor(group.group_id, data.updateSubmissions) : null;
   const [values, setValues] = useState(() =>
     Object.fromEntries(
       GROUP_FIELDS.map((f) => [f.key, (open?.proposed_changes?.fields?.[f.key] ?? group?.[f.key] ?? '').toString()]),
@@ -57,8 +60,13 @@ export default function EditGroup({ id }) {
       setNoChanges(true);
       return;
     }
-    submitEdit(group.group_id, values);
-    showToast(SENT_TOAST);
+    if (coordinator) {
+      publishGroupEdit(group.group_id, values);
+      showToast(`Saved. ${values.name.trim()} now shows Updated ${formatMonthYear(today)}.`);
+    } else {
+      submitEdit(group.group_id, values);
+      showToast(SENT_TOAST);
+    }
     window.location.hash = detailHref;
   }
 
@@ -106,7 +114,9 @@ export default function EditGroup({ id }) {
           Edit {group.name}
         </h1>
       </div>
-      <p className="who">Students still see the current info until the Coordinator approves your changes.</p>
+      {!coordinator && (
+        <p className="who">Students still see the current info until the Coordinator approves your changes.</p>
+      )}
       {open?.status === 'Returned' && (
         <div className="submission-banner returned" role="region" aria-label="Your update">
           <span>Returned by Coordinator: &ldquo;{open.return_note}&rdquo;</span>
@@ -127,7 +137,7 @@ export default function EditGroup({ id }) {
         ))}
         {noChanges && (
           <p className="field-error" role="alert">
-            No changes to submit.
+            {coordinator ? 'No changes to save.' : 'No changes to submit.'}
           </p>
         )}
         <div className="form-actions end">
@@ -135,7 +145,7 @@ export default function EditGroup({ id }) {
             Cancel
           </a>
           <button type="submit" className="btn btn-primary">
-            Submit for approval
+            {coordinator ? 'Save' : 'Submit for approval'}
           </button>
         </div>
       </form>

@@ -50,12 +50,10 @@ describe('Exec controls on group detail', () => {
     expect(screen.getByRole('link', { name: 'Edit AIMS' })).toHaveAttribute('href', '#/groups/aims/edit');
   });
 
-  it('Edit and Roster pages are Exec-only (Student, Coordinator, other group get Not found)', () => {
+  it('Edit and Roster pages need an edit role (Student and other-group Exec get Not found)', () => {
     for (const [hash, role] of [
       ['#/groups/aims/edit', 'student'],
       ['#/groups/aims/roster', 'student'],
-      ['#/groups/aims/edit', 'coordinator'],
-      ['#/groups/aims/roster', 'coordinator'],
       ['#/groups/cmiss/edit', 'exec'],
       ['#/groups/cmiss/roster', 'exec'],
     ]) {
@@ -406,8 +404,11 @@ describe('Returned submission and student view', () => {
     expect(screen.getByText(LIVE_CADENCE)).toBeInTheDocument();
   });
 
-  it('Coordinator sees no Exec submission banner (slice 3)', () => {
+  it("Coordinator never sees the Exec's own banner; a Returned submission shows its note without Exec links", () => {
     renderAt('#/groups/aims', { role: 'coordinator', session: { updateSubmissions: [returned] } });
     expect(screen.queryByRole('region', { name: 'Your update' })).not.toBeInTheDocument();
+    const banner = screen.getByRole('region', { name: 'Update status' });
+    expect(banner).toHaveTextContent(`Returned to AIMS: waiting on the Exec. “${returned.return_note}”`);
+    expect(within(banner).queryByRole('link')).not.toBeInTheDocument();
   });
 });

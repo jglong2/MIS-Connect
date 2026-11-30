@@ -1,13 +1,14 @@
 import { useStore } from '../state/store.jsx';
-import { staffRoleFreshness } from '../lib/logic.js';
+import { isCoordinator, staffRoleFreshness } from '../lib/logic.js';
 import FreshnessPill from './FreshnessPill.jsx';
+import { PencilIcon } from './Icons.jsx';
 
 export default function StaffRoleCard({ role, course }) {
-  const { today } = useStore();
+  const { today, role: viewer } = useStore();
   const fresh = staffRoleFreshness(role, today);
   const title = `${course.code} · ${course.title}`;
   const summaryId = `sel-${role.staff_role_id}`;
-  return (
+  const card = (
     <a
       className="card card-link staff-card"
       href={`#/staff/${role.staff_role_id}`}
@@ -29,5 +30,15 @@ export default function StaffRoleCard({ role, course }) {
         <FreshnessPill freshness={fresh} />
       </div>
     </a>
+  );
+  // The Coordinator also gets a pencil to Edit, beside the card link.
+  if (!isCoordinator(viewer)) return card;
+  return (
+    <div className="card-with-edit">
+      {card}
+      <a className="icon-action" href={`#/staff/${role.staff_role_id}/edit`} aria-label={`Edit ${course.code}`}>
+        <PencilIcon />
+      </a>
+    </div>
   );
 }

@@ -2,12 +2,16 @@ import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../state/store.jsx';
 import { ROLES } from '../data/seed.js';
 import { MenuIcon } from './Icons.jsx';
+import { isCoordinator } from '../lib/logic.js';
 
 const LINKS = [
   { id: 'resume', label: 'Resume Portal', href: '#/hub/resume-portal' },
   { id: 'attendance', label: 'Attendance', href: '#/hub/attendance' },
   { id: 'get-involved', label: 'Get Involved', href: '#/get-involved' },
 ];
+
+// Coordinator only (EXPERIENCE.md Nav bar).
+const MANAGE_LINK = { id: 'manage', label: 'Manage', href: '#/manage' };
 
 function initials(name) {
   return name
@@ -91,7 +95,7 @@ export default function NavBar({ section }) {
             <span>Menu</span>
           </button>
           <ul id="main-nav-links" className={`nav-links${menuOpen ? ' open' : ''}`}>
-            {LINKS.map((l) => (
+            {(isCoordinator(role) ? [...LINKS, MANAGE_LINK] : LINKS).map((l) => (
               <li key={l.id}>
                 <a
                   href={l.href}

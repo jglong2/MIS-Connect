@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../state/store.jsx';
 import {
+  formatMonthYear,
+  isCoordinator,
   isUaEmail,
   officerDiff,
   officersFor,
@@ -19,12 +21,14 @@ let rowKey = 0;
 const withKey = (row) => ({ ...row, key: `row-${(rowKey += 1)}` });
 const blankRow = () => withKey({ name: '', exec_title: '', ua_email: '', is_primary_contact: false });
 
-// CAP-8, Exec path. Step 1: paste and "Read roster". Step 2: review the parsed
-// table (every cell editable) and the lines we couldn't read. Step 3: "Submit
-// for approval" sends it to the Coordinator. Nothing leaves step 2 unreviewed,
+// CAP-8. Step 1: paste and "Read roster". Step 2: review the parsed table
+// (every cell editable) and the lines we couldn't read. Step 3: the Exec's
+// "Submit for approval" sends it to the Coordinator; the Coordinator's
+// "Publish roster" publishes it directly. Nothing leaves step 2 unreviewed,
 // and the "AI" is a local parser: nothing leaves the browser.
 export default function RosterUpdate({ id }) {
-  const { data, submitRoster, showToast } = useStore();
+  const { data, role, today, submitRoster, publishRoster, showToast } = useStore();
+  const coordinator = isCoordinator(role);
   const [step, setStep] = useState('paste');
   const [text, setText] = useState('');
   const [parsed, setParsed] = useState(null);
@@ -109,21 +113,23 @@ export default function RosterUpdate({ id }) {
       document.getElementById('roster-form-error')?.focus();
       return;
     }
-    // Nothing to send: same officers as the live roster and no open
+    // Nothing to send: same officers as the live roster and (Exec) no open
     // submission to resubmit.
-    if (!openSubmissionFor(group.group_id, data.updateSubmissions)) {
+    if (coordinator || !openSubmissionFor(group.group_id, data.updateSubmissions)) {
       const diff = officerDiff(officersFor(group.group_id, data.groupRoster, data.people), rows);
       if (!diff.added.length && !diff.removed.length && !diff.changed.length) {
         setNoChanges(true);
         return;
       }
     }
-    submitRoster(group.group_id, {
-      officers: rows.map(({ key, ...r }) => r),
-      pastedText: text,
-      parsed: parsed?.rows || [],
-    });
-    showToast(SENT_TOAST);
+    const officers = rows.map(({ key, ...r }) => r);
+    if (coordinator) {
+      publishRoster(group.group_id, officers);
+      showToast(`Published. ${group.name} now shows Updated ${formatMonthYear(today)}.`);
+    } else {
+      submitRoster(group.group_id, { officers, pastedText: text, parsed: parsed?.rows || [] });
+      showToast(SENT_TOAST);
+    }
     window.location.hash = detailHref;
   }
 
@@ -303,7 +309,7 @@ export default function RosterUpdate({ id }) {
             )}
             {noChanges && (
               <p className="field-error" role="alert">
-                No changes to submit.
+                {coordinator ? 'No changes to save.' : 'No changes to submit.'}
               </p>
             )}
 
@@ -312,7 +318,7 @@ export default function RosterUpdate({ id }) {
                 Back
               </button>
               <button type="submit" className="btn btn-primary">
-                Submit for approval
+                {coordinator ? 'Publish roster' : 'Submit for approval'}
               </button>
             </div>
           </section>

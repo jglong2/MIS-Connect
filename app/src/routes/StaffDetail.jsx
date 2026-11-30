@@ -1,5 +1,5 @@
 import { useStore } from '../state/store.jsx';
-import { FRESHNESS, staffRoleFreshness } from '../lib/logic.js';
+import { FRESHNESS, isCoordinator, staffRoleFreshness } from '../lib/logic.js';
 import { PROGRAM_OFFICE } from '../data/seed.js';
 import Breadcrumb from '../components/Breadcrumb.jsx';
 import FreshnessPill from '../components/FreshnessPill.jsx';
@@ -7,7 +7,7 @@ import { ExternalIcon, MailIcon } from '../components/Icons.jsx';
 import NotFound from './NotFound.jsx';
 
 export default function StaffDetail({ id }) {
-  const { data, today } = useStore();
+  const { data, today, role: viewer } = useStore();
   const role = data.staffRoles.find((r) => r.staff_role_id === id);
   const course = role && data.courses.find((c) => c.course_id === role.course_id);
   if (!role || !course) return <NotFound />;
@@ -35,6 +35,13 @@ export default function StaffDetail({ id }) {
             <FreshnessPill freshness={fresh} />
           </div>
         </div>
+        {isCoordinator(viewer) && (
+          <div className="header-actions">
+            <a className="btn btn-outline" href={`#/staff/${role.staff_role_id}/edit`}>
+              Edit
+            </a>
+          </div>
+        )}
       </div>
 
       {fresh.state === FRESHNESS.STALE && (

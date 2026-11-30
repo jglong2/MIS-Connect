@@ -1,10 +1,10 @@
 import { useStore } from '../state/store.jsx';
-import { groupFreshness, isOwnExec } from '../lib/logic.js';
+import { canEditGroup, groupFreshness } from '../lib/logic.js';
 import FreshnessPill from './FreshnessPill.jsx';
 import { PencilIcon } from './Icons.jsx';
 
 // The whole card is one link; its accessible name carries the freshness text.
-// The group's own Exec also gets a pencil link to Edit, placed beside the card
+// Edit roles (the group's own Exec, the Coordinator) also get a pencil link to Edit, placed beside the card
 // link (not inside it) so links never nest.
 export default function GroupCard({ group }) {
   const { today, role } = useStore();
@@ -30,7 +30,7 @@ export default function GroupCard({ group }) {
       </div>
     </a>
   );
-  if (!isOwnExec(role, group.group_id)) return card;
+  if (!canEditGroup(role, group.group_id)) return card;
   return (
     <div className="card-with-edit">
       {card}

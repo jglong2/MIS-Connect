@@ -10,8 +10,10 @@ import NotFound from './routes/NotFound.jsx';
 import EditGroup from './routes/EditGroup.jsx';
 import RosterUpdate from './routes/RosterUpdate.jsx';
 import JoinRequests from './routes/JoinRequests.jsx';
+import Manage from './routes/Manage.jsx';
+import EditStaffRole from './routes/EditStaffRole.jsx';
 import { useStore } from './state/store.jsx';
-import { canHandleRequests, isOwnExec } from './lib/logic.js';
+import { canEditGroup, canHandleRequests, isCoordinator } from './lib/logic.js';
 
 // Hash routing keeps the single-file build working from file://.
 export function parseRoute(hash) {
@@ -24,6 +26,12 @@ export function parseRoute(hash) {
   if (m) return { name: `group-${m[2]}`, id: decodeURIComponent(m[1]), section: 'get-involved' };
   m = /^\/staff\/([^/]+)$/.exec(path);
   if (m) return { name: 'staff', id: decodeURIComponent(m[1]), section: 'get-involved' };
+  m = /^\/staff\/([^/]+)\/edit$/.exec(path);
+  if (m) return { name: 'staff-edit', id: decodeURIComponent(m[1]), section: 'get-involved' };
+  // Until slice 3b adds Content Health, Manage opens the Approvals tab.
+  if (path === '/manage' || path === '/manage/approvals') return { name: 'manage', tab: 'approvals', section: 'manage' };
+  m = /^\/manage\/approvals\/([^/]+)$/.exec(path);
+  if (m) return { name: 'manage', tab: 'approvals', focus: decodeURIComponent(m[1]), section: 'manage' };
   if (path === '/hub/resume-portal') return { name: 'hub', page: 'Resume Portal', section: 'resume' };
   if (path === '/hub/attendance') return { name: 'hub', page: 'Attendance', section: 'attendance' };
   return { name: 'notfound', section: null };
@@ -39,8 +47,9 @@ function useHashRoute() {
   return [hash, parseRoute(hash)];
 }
 
-// Exec-only pages need the Exec on their own group; Join requests also allow
-// the Coordinator on any group. Anyone else gets Not found.
+// Edit, roster, and Join requests pages need the group's own Exec or the
+// Coordinator; Manage and staff edit are Coordinator only. Anyone else gets
+// Not found.
 function renderRoute(route, role) {
   switch (route.name) {
     case 'home':
@@ -52,11 +61,15 @@ function renderRoute(route, role) {
     case 'staff':
       return <StaffDetail id={route.id} />;
     case 'group-edit':
-      return isOwnExec(role, route.id) ? <EditGroup id={route.id} /> : <NotFound />;
+      return canEditGroup(role, route.id) ? <EditGroup key={role.id} id={route.id} /> : <NotFound />;
     case 'group-roster':
-      return isOwnExec(role, route.id) ? <RosterUpdate id={route.id} /> : <NotFound />;
+      return canEditGroup(role, route.id) ? <RosterUpdate key={role.id} id={route.id} /> : <NotFound />;
     case 'group-requests':
       return canHandleRequests(role, route.id) ? <JoinRequests id={route.id} /> : <NotFound />;
+    case 'staff-edit':
+      return isCoordinator(role) ? <EditStaffRole id={route.id} /> : <NotFound />;
+    case 'manage':
+      return isCoordinator(role) ? <Manage tab={route.tab} focusGroup={route.focus} /> : <NotFound />;
     case 'hub':
       return <HubStub page={route.page} />;
     default:
@@ -77,7 +90,8 @@ export default function App() {
       return;
     }
     window.scrollTo?.(0, 0);
-    document.querySelector('[data-page-title]')?.focus();
+    // A route may name its own landing spot (Review → that group's card).
+    (document.querySelector('[data-route-focus]') || document.querySelector('[data-page-title]'))?.focus();
   }, [hash]);
 
   return (

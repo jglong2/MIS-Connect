@@ -1065,6 +1065,143 @@ textarea[readonly] {
   font-weight: 600;
 }
 
+/* ---------- Coordinator (slice 3a) ---------- */
+
+/* Tabs: text tabs on a hairline; active tab is crimson with a 2px underline. */
+:root {
+  --type-tab: 500 15px/1.4 var(--font-sans);
+}
+
+.tabs {
+  margin-top: var(--space-5);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.tabs ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+}
+
+.tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  color: var(--color-text-muted);
+  font: var(--type-tab);
+  text-decoration: none;
+}
+
+.tabs a:hover {
+  color: var(--color-primary);
+}
+
+.tabs a.active {
+  color: var(--color-primary);
+  border-bottom-color: var(--color-primary);
+}
+
+.empty-card {
+  text-align: center;
+}
+
+.empty-line:focus {
+  outline: none;
+}
+
+.empty-line:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.approval-card .card-title:focus {
+  outline: none;
+}
+
+.approval-card .card-title:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.approval-card .meta-row {
+  margin-top: var(--space-2);
+}
+
+.changes {
+  margin-top: var(--space-3);
+}
+
+.change-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.change-row {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-border);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.change-head {
+  border-top: 0;
+  padding-bottom: var(--space-2);
+  font: 500 12px/1 var(--font-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.change-label {
+  color: var(--color-text-muted);
+  font: var(--type-meta);
+  font-weight: 500;
+}
+
+.change-current {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+.change-proposed {
+  color: var(--color-text);
+}
+
+/* Visible only when values stack on phones; always read by screen readers. */
+.value-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.return-panel {
+  margin-top: var(--space-2);
+}
+
+.approval-card > .form-actions.end,
+.return-panel .form-actions.end {
+  margin-top: var(--space-5);
+}
+
+.field-hint {
+  margin: 0 0 6px;
+}
+
 /* ---------- 640–1023px ---------- */
 
 @media (max-width: 1023px) {
@@ -1320,6 +1457,32 @@ textarea[readonly] {
   .roster-table input[type='text'],
   .roster-table input[type='email'] {
     min-height: var(--tap-min);
+  }
+
+  /* Approval card: values stack, each with its own visible label. */
+  .change-row {
+    grid-template-columns: 1fr;
+    gap: var(--space-1);
+  }
+
+  .change-head {
+    display: none;
+  }
+
+  .value-label {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip: auto;
+    white-space: normal;
+    color: var(--color-text-muted);
+    font-weight: 500;
+  }
+
+  .tabs a {
+    min-width: var(--tap-min);
   }
 
   .link-button {

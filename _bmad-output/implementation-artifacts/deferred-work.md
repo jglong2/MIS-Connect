@@ -10,3 +10,6 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-slice-2-exec-side.md`
   summary: Test that a Coordinator's Mark added / Decline in the join inbox records status and `reviewed_by: 'Dana Ellis'`.
   evidence: Verification-gap review; the Coordinator path is allowed in slice 2 but only page access is tested. Belongs with slice 3's Coordinator workflow.
+- source_spec: none
+  summary: Slice 3b — Manage → Content Health (summary tiles, freshness table, made the default Manage tab) and AI-drafted refresh requests with Sent/due, Overdue, and the 2-follow-up limit (CAP-9, Flow 5).
+  evidence: Split from slice 3 on 2026-11-29 per user so 3a (Approvals, Flow 6) lands first before the 11/30 presentation.

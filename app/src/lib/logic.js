@@ -118,7 +118,7 @@ export function waitingDays(request, today) {
 }
 
 // Role scope. An Exec acts only on their own group; the Coordinator may
-// handle join requests on any group. (Coordinator editing is slice 3.)
+// handle join requests and edit any group (canEditGroup, below).
 export function isOwnExec(role, groupId) {
   return Boolean(role) && role.id === 'exec' && role.group_id === groupId;
 }
@@ -307,3 +307,191 @@ export const SAMPLE_OFFICER_POST = [
   'Marketing chair - Tess Nguyen, tnguyen9@crimson.ua.edu',
   'congrats everyone!!',
 ].join('\n');
+
+// ---------- Coordinator side (slice 3a) ----------
+
+export function isCoordinator(role) {
+  return Boolean(role) && role.id === 'coordinator';
+}
+
+// Edit and roster pages: the group's own Exec, or the Coordinator on any group.
+export function canEditGroup(role, groupId) {
+  return isOwnExec(role, groupId) || isCoordinator(role);
+}
+
+// The Approvals queue: every Pending Exec submission, oldest first.
+export function pendingSubmissions(submissions) {
+  return (submissions || [])
+    .map((s, i) => ({ s, i }))
+    .filter(({ s }) => s.status === 'Pending')
+    .sort((a, b) => (a.s.submitted_at || '').localeCompare(b.s.submitted_at || '') || a.i - b.i)
+    .map(({ s }) => s);
+}
+
+export function stepsFromText(text) {
+  return String(text || '')
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+}
+
+// Only the staff fields that differ from the live role. `proposed` holds form
+// text (selection_process as one step per line); results hold stored values.
+export function staffDiff(role, proposed) {
+  const changes = [];
+  const current = (role.selection_process || []).map((s) => s.trim());
+  const steps = stepsFromText(proposed.selection_process);
+  if (current.join('\n') !== steps.join('\n')) {
+    changes.push({ field: 'selection_process', current: role.selection_process || [], proposed: steps });
+  }
+  for (const key of ['how_to_apply', 'interest_link']) {
+    const cur = (role[key] ?? '').toString();
+    const next = (proposed[key] ?? '').toString().trim();
+    if (cur.trim() !== next) changes.push({ field: key, current: cur, proposed: next });
+  }
+  return changes;
+}
+
+// Published overlay: only what has been published this session (Approve, or
+// the Coordinator's own Save / Publish roster), laid over a fresh seed and
+// never a full data snapshot, so seed.js edits still show. `revisions` counts
+// publishes per group so an approval card can tell the live entry changed
+// after the Exec submitted.
+export function emptyPublished() {
+  return { groups: {}, rosters: {}, people: {}, staffRoles: {}, revisions: {} };
+}
+
+const isObj = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+
+export function normalizePublished(value) {
+  const p = emptyPublished();
+  if (!isObj(value)) return p;
+  for (const k of Object.keys(p)) if (isObj(value[k])) p[k] = value[k];
+  return p;
+}
+
+export function applyPublished(seed, published) {
+  const p = normalizePublished(published);
+  const people = new Map(seed.people.map((x) => [x.person_id, x]));
+  for (const [id, person] of Object.entries(p.people)) people.set(id, { ...people.get(id), ...person, person_id: id });
+  const rostered = new Set(Object.keys(p.rosters));
+  return {
+    ...seed,
+    people: [...people.values()],
+    groups: seed.groups.map((g) => (p.groups[g.group_id] ? { ...g, ...p.groups[g.group_id] } : g)),
+    groupRoster: [
+      ...seed.groupRoster.filter((r) => !rostered.has(r.group_id)),
+      ...Object.entries(p.rosters).flatMap(([gid, rows]) =>
+        (Array.isArray(rows) ? rows : []).map((r) => ({ ...r, group_id: gid })),
+      ),
+    ],
+    staffRoles: seed.staffRoles.map((r) =>
+      p.staffRoles[r.staff_role_id] ? { ...r, ...p.staffRoles[r.staff_role_id] } : r,
+    ),
+  };
+}
+
+export function revisionOf(published, groupId) {
+  return normalizePublished(published).revisions[groupId] || 0;
+}
+
+function personIdFor(email, taken) {
+  const local = email.split('@')[0].replace(/[^a-z0-9]+/gi, '').toLowerCase() || 'person';
+  let id = `p-${local}`;
+  for (let n = 2; taken.has(id); n += 1) id = `p-${local}-${n}`;
+  return id;
+}
+
+// Publishes group field changes and/or a full officer list into the overlay.
+// `live` is the current live data (seed + overlay). Officer rows are
+// { name, exec_title, ua_email, is_primary_contact }; unknown emails become
+// new PERSON records. Refreshes last_updated to `today`.
+export function publishGroupChange(published, live, groupId, { fields = {}, officers = null } = {}, today) {
+  const p = normalizePublished(published);
+  const group = live.groups.find((g) => g.group_id === groupId);
+  if (!group) return p;
+  const next = {
+    ...p,
+    groups: { ...p.groups },
+    rosters: { ...p.rosters },
+    people: { ...p.people },
+    revisions: { ...p.revisions },
+  };
+  const merged = { ...group, ...fields };
+  next.groups[groupId] = {
+    ...p.groups[groupId],
+    ...fields,
+    last_updated: today,
+    // Info pending groups become Published once they have their details.
+    status: merged.description && merged.how_to_join ? 'Published' : group.status,
+  };
+  if (Array.isArray(officers)) {
+    const term = semesterOf(today)?.label || '';
+    const known = new Map(live.people.map((x) => [x.person_id, x]));
+    next.rosters[groupId] = officers.map((o) => {
+      const email = o.ua_email.trim().toLowerCase();
+      const name = o.name.trim();
+      let person = [...known.values()].find((x) => (x.ua_email || '').toLowerCase() === email);
+      if (!person) {
+        person = {
+          person_id: personIdFor(email, new Set(known.keys())),
+          name,
+          ua_email: email,
+          opt_in_date: null,
+          removal_requested: false,
+        };
+        known.set(person.person_id, person);
+        next.people[person.person_id] = person;
+      } else if (person.name !== name) {
+        person = { ...person, name };
+        known.set(person.person_id, person);
+        next.people[person.person_id] = person;
+      }
+      return {
+        person_id: person.person_id,
+        exec_title: o.exec_title.trim(),
+        term_semester: term,
+        is_primary_contact: Boolean(o.is_primary_contact),
+      };
+    });
+  }
+  next.revisions[groupId] = (p.revisions[groupId] || 0) + 1;
+  return next;
+}
+
+// Publishes staff role changes ({ selection_process: [...], how_to_apply,
+// interest_link }) into the overlay and refreshes last_updated.
+export function publishStaffChange(published, live, roleId, fields, today) {
+  const p = normalizePublished(published);
+  const role = live.staffRoles.find((r) => r.staff_role_id === roleId);
+  if (!role) return p;
+  const patch = { ...p.staffRoles[roleId], ...fields, last_updated: today };
+  // Keep the overview card's summary in step with the detail page: when the
+  // steps change, the summary becomes the steps joined with spaces.
+  const steps = fields.selection_process;
+  if (Array.isArray(steps) && steps.join('\n') !== (role.selection_process || []).join('\n')) {
+    patch.selection_summary = steps.join(' ');
+  }
+  return { ...p, staffRoles: { ...p.staffRoles, [roleId]: patch } };
+}
+
+// What an approval card shows: only the fields that still differ from the
+// live entry, and the roster diff against the live officers.
+export function submissionChanges(submission, live) {
+  const group = live.groups.find((g) => g.group_id === submission.group_id);
+  if (!group) return { fields: [], roster: null };
+  const proposed = submission.proposed_changes?.fields || {};
+  const fields = GROUP_FIELDS.filter((f) => f.key in proposed)
+    .map((f) => ({
+      field: f.key,
+      label: f.label,
+      current: (group[f.key] ?? '').toString(),
+      proposed: String(proposed[f.key] ?? ''),
+    }))
+    .filter((c) => c.current.trim() !== c.proposed.trim());
+  const officers = submission.proposed_changes?.roster?.officers;
+  const roster = Array.isArray(officers)
+    ? officerDiff(officersFor(group.group_id, live.groupRoster, live.people), officers)
+    : null;
+  return { fields, roster };
+}

@@ -160,7 +160,7 @@ describe('Join requests (CAP-6)', () => {
   it('Coordinator can open any group inbox; Students and other-group Execs cannot', () => {
     renderAt('#/groups/cmiss', { role: 'coordinator' });
     expect(screen.getByRole('link', { name: 'Requests' })).toHaveAttribute('href', '#/groups/cmiss/requests');
-    expect(screen.queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Edit' })).toHaveAttribute('href', '#/groups/cmiss/edit');
     go('#/groups/cmiss/requests');
     expect(screen.getByText('No requests right now.')).toBeInTheDocument();
     go('#/groups/aims/requests');

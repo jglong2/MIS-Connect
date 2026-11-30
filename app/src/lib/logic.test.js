@@ -278,7 +278,7 @@ describe('parseRoster', () => {
   it('reads the sample officer post: 5 officers, the chatter line unparsed, President primary', () => {
     const { rows, unparsed } = parseRoster(SAMPLE_OFFICER_POST);
     expect(rows).toEqual([
-      { name: 'Aaliyah Brooks', exec_title: 'President', ua_email: 'abrooks2@crimson.ua.edu', is_primary_contact: true },
+      { name: 'Molly Waldron', exec_title: 'President', ua_email: 'mwaldron@crimson.ua.edu', is_primary_contact: true },
       { name: 'Devin Cole', exec_title: 'Vice President', ua_email: 'dcole2@crimson.ua.edu', is_primary_contact: false },
       { name: 'Lena Park', exec_title: 'Treasurer', ua_email: 'lpark@crimson.ua.edu', is_primary_contact: false },
       { name: 'Omar Carter', exec_title: 'Events', ua_email: 'ocarter3@crimson.ua.edu', is_primary_contact: false },
@@ -344,11 +344,17 @@ describe('diffs', () => {
   it('officerDiff: sample post against the AIMS roster', () => {
     const current = officersFor('aims', groupRoster, people);
     const { added, removed, changed, unchanged } = officerDiff(current, parseRoster(SAMPLE_OFFICER_POST).rows);
-    // The sample post names none of the real AIMS officers, so every sample
-    // officer is Added and every current officer is Removed.
-    expect(added.map((o) => o.name)).toEqual(['Aaliyah Brooks', 'Devin Cole', 'Lena Park', 'Omar Carter', 'Tess Nguyen']);
-    expect(removed.map((o) => o.name)).toEqual(['Jadyn Watkins', 'Dorsa Taheri', 'Hannah Dillon', 'Taylor Muraski', 'Jeff Lucas']);
-    expect(changed).toEqual([]);
+    // Molly Waldron moves from Vice President to President (and primary), Omar
+    // Carter's title is shortened, Daniel Kim leaves, and three officers are new.
+    expect(added.map((o) => o.name)).toEqual(['Devin Cole', 'Lena Park', 'Tess Nguyen']);
+    expect(removed.map((o) => o.name)).toEqual(['Daniel Kim']);
+    expect(changed.map((c) => [c.after.name, c.fields])).toEqual([
+      ['Molly Waldron', ['exec_title', 'is_primary_contact']],
+      ['Omar Carter', ['exec_title']],
+    ]);
+    expect(changed[0].before).toMatchObject({ exec_title: 'Vice President', is_primary_contact: false });
+    expect(changed[1].before.exec_title).toBe('Events Chair');
+    expect(changed[1].after.exec_title).toBe('Events');
     expect(unchanged).toEqual([]);
   });
 
@@ -366,9 +372,9 @@ describe('diffs', () => {
     expect(added).toEqual([]);
     expect(removed).toEqual([]);
     expect(changed.map((c) => [c.after.name, c.fields])).toEqual([
-      ['Jadyn Watkins', ['is_primary_contact']],
-      ['Dorsa Taheri', ['exec_title', 'is_primary_contact']],
+      ['Daniel Kim', ['is_primary_contact']],
+      ['Molly Waldron', ['exec_title', 'is_primary_contact']],
     ]);
-    expect(unchanged).toHaveLength(3);
+    expect(unchanged).toHaveLength(1);
   });
 });

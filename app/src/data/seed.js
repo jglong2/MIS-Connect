@@ -23,7 +23,7 @@ export const PROGRAM_OFFICE = {
 // supplies the student's name and UA email for the join-form prefill.
 export const DEMO_USERS = {
   student: { name: 'Griffin Long', ua_email: 'jglong2@crimson.ua.edu' },
-  exec: { name: 'Aaliyah Brooks', ua_email: 'abrooks2@crimson.ua.edu' },
+  exec: { name: 'Molly Waldron', ua_email: 'mwaldron@crimson.ua.edu' },
   coordinator: { name: 'Dana Ellis', ua_email: 'dellis@ua.edu' },
 };
 
@@ -36,11 +36,10 @@ export const ROLES = [
 // PERSON: UA-issued contacts only. opt_in_date is null because a school-issued
 // email needs no opt-in step (SPEC Constraints).
 export const people = [
-  // AIMS officers and advisor from The Source (UA's student org directory).
-  { person_id: 'p-jwatkins', name: 'Jadyn Watkins', ua_email: 'jswatkins4@crimson.ua.edu', opt_in_date: null, removal_requested: false },
-  { person_id: 'p-dtaheri', name: 'Dorsa Taheri', ua_email: 'dtaheri@crimson.ua.edu', opt_in_date: null, removal_requested: false },
-  { person_id: 'p-hdillon', name: 'Hannah Dillon', ua_email: 'hdillon@crimson.ua.edu', opt_in_date: null, removal_requested: false },
-  { person_id: 'p-tmuraski', name: 'Taylor Muraski', ua_email: 'tlmuraski@crimson.ua.edu', opt_in_date: null, removal_requested: false },
+  // AIMS demo roster (fictional, so the Exec roster-update demo in Flows 3 and 6
+  // works as planned). Molly Waldron (below) is the AIMS Exec demo account.
+  { person_id: 'p-dkim', name: 'Daniel Kim', ua_email: 'dkim14@crimson.ua.edu', opt_in_date: null, removal_requested: false },
+  { person_id: 'p-ocarter', name: 'Omar Carter', ua_email: 'ocarter3@crimson.ua.edu', opt_in_date: null, removal_requested: false },
   { person_id: 'p-jlucas', name: 'Jeff Lucas', ua_email: 'jslucas@ua.edu', opt_in_date: null, removal_requested: false },
   // Women in Technology officers and advisor from The Source (Jeff Lucas is shared with AIMS).
   { person_id: 'p-dpatel', name: 'Diya Patel', ua_email: 'djpatel3@crimson.ua.edu', opt_in_date: null, removal_requested: false },
@@ -83,7 +82,7 @@ export const groups = [
     name: 'AIMS',
     initials: 'AI',
     category: 'Professional',
-    owner_id: 'p-jwatkins',
+    owner_id: 'p-mwaldron',
     description:
       "Alabama Information Management Society. The mission of AIMS is to give students a better understanding of the growing number of opportunities in the IT industry. Meetings involve dinner and presentations from many of the MIS program's corporate partners. Each year, representatives from over 30 world-class companies come to campus to talk about industry trends, their companies, and their work, and to recruit for internships and full-time positions.",
     who_its_for: 'For students who want to understand the growing number of opportunities in the IT industry.',
@@ -190,11 +189,9 @@ export const groupRoster = [
   { group_id: 'colorstack', person_id: 'p-ncortezramirez', exec_title: 'Vice President', term_semester: 'Fall 2026', is_primary_contact: false },
   { group_id: 'colorstack', person_id: 'p-alemuzjuarez', exec_title: 'Treasurer', term_semester: 'Fall 2026', is_primary_contact: false },
   { group_id: 'colorstack', person_id: 'p-aingram', exec_title: 'Advisor', term_semester: 'Fall 2026', is_primary_contact: false },
-  { group_id: 'aims', person_id: 'p-jwatkins', exec_title: 'President', term_semester: 'Fall 2026', is_primary_contact: true },
-  { group_id: 'aims', person_id: 'p-dtaheri', exec_title: 'Vice President', term_semester: 'Fall 2026', is_primary_contact: false },
-  { group_id: 'aims', person_id: 'p-hdillon', exec_title: 'Treasurer', term_semester: 'Fall 2026', is_primary_contact: false },
-  { group_id: 'aims', person_id: 'p-tmuraski', exec_title: 'Secretary', term_semester: 'Fall 2026', is_primary_contact: false },
-  { group_id: 'aims', person_id: 'p-jlucas', exec_title: 'Advisor, MIS Undergraduate Coordinator', term_semester: 'Fall 2026', is_primary_contact: false },
+  { group_id: 'aims', person_id: 'p-dkim', exec_title: 'President', term_semester: 'Fall 2026', is_primary_contact: true },
+  { group_id: 'aims', person_id: 'p-mwaldron', exec_title: 'Vice President', term_semester: 'Fall 2026', is_primary_contact: false },
+  { group_id: 'aims', person_id: 'p-ocarter', exec_title: 'Events Chair', term_semester: 'Fall 2026', is_primary_contact: false },
   { group_id: 'women-in-tech', person_id: 'p-dpatel', exec_title: 'President', term_semester: 'Fall 2025', is_primary_contact: true },
   { group_id: 'women-in-tech', person_id: 'p-ceastis', exec_title: 'Vice President', term_semester: 'Fall 2025', is_primary_contact: false },
   { group_id: 'women-in-tech', person_id: 'p-sbalsamo', exec_title: 'Treasurer', term_semester: 'Fall 2025', is_primary_contact: false },

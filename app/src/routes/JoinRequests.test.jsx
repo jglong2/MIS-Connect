@@ -42,7 +42,7 @@ describe('Join requests (CAP-6)', () => {
     expect(within(done).queryByRole('button')).not.toBeInTheDocument();
 
     const saved = savedState().joinRequests.find((r) => r.request_id === 'jr-seed-1');
-    expect(saved).toMatchObject({ status: 'Added to channel', reviewed_by: 'Aaliyah Brooks', reviewed_at: '2026-11-25' });
+    expect(saved).toMatchObject({ status: 'Added to channel', reviewed_by: 'Molly Waldron', reviewed_at: '2026-11-25' });
 
     go('#/groups/aims');
     expect(screen.getByRole('link', { name: 'Requests (2)' })).toBeInTheDocument();

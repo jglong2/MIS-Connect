@@ -23,7 +23,7 @@ const SELECTED = [
   'MIS 430 Student Staff',
 ];
 const ALL_CARDS = [
-  'AIMS → Jadyn Watkins',
+  'AIMS → Daniel Kim',
   'Women in Technology → Diya Patel',
   'MIS 321 Student Staff → Molly Waldron',
   'MIS 405 Student Staff → no contact on file',
@@ -37,7 +37,7 @@ const cadenceSub = {
   proposed_changes: { fields: { meeting_cadence: 'Every Thursday · 6:00 PM · Alston 10' }, roster: null },
   pasted_roster_text: null,
   ai_parsed_roster: null,
-  submitted_by: 'Aaliyah Brooks',
+  submitted_by: 'Molly Waldron',
   submitted_at: '2026-11-24',
   status: 'Pending',
   return_note: null,
@@ -119,7 +119,7 @@ describe('Manage → Content Health (CAP-9)', () => {
 
     await openDrafts(user);
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
-      'AIMS → Jadyn Watkins',
+      'AIMS → Daniel Kim',
       'Women in Technology → Diya Patel',
       'ColorStack → Jaimee Douglas',
       'MIS 321 Student Staff → Molly Waldron',
@@ -199,7 +199,7 @@ describe('Flow 5: semester refresh end to end', () => {
 
     // To = primary contact (group) or first lead TA (staff role); message prefilled.
     const aims = draftCard('AIMS');
-    expect(within(aims).getByLabelText('To, AIMS')).toHaveValue('jswatkins4@crimson.ua.edu');
+    expect(within(aims).getByLabelText('To, AIMS')).toHaveValue('dkim14@crimson.ua.edu');
     const aimsMsg = within(aims).getByLabelText('Message, AIMS');
     expect(aimsMsg.value).toContain('Tuesdays · 6:30 PM · Fall and Spring semesters');
     expect(aimsMsg.value).toContain('by Dec 9, 2026');
@@ -212,7 +212,7 @@ describe('Flow 5: semester refresh end to end', () => {
 
     // Edit one greeting; uncheck two staff roles.
     await user.clear(aimsMsg);
-    await user.type(aimsMsg, 'Hello Jadyn, please confirm the AIMS page by Dec 9.');
+    await user.type(aimsMsg, 'Hello Daniel, please confirm the AIMS page by Dec 9.');
     for (const name of ['MIS 321 Student Staff', 'MIS 430 Student Staff']) {
       await user.click(within(draftCard(name)).getByRole('checkbox'));
     }
@@ -252,9 +252,9 @@ describe('Flow 5: semester refresh end to end', () => {
     const saved = savedState().refreshRequests;
     expect(saved.find((r) => r.entry_id === 'aims')).toMatchObject({
       entry_type: 'group',
-      recipient_name: 'Jadyn Watkins',
-      recipient_email: 'jswatkins4@crimson.ua.edu',
-      ai_draft_message: 'Hello Jadyn, please confirm the AIMS page by Dec 9.',
+      recipient_name: 'Daniel Kim',
+      recipient_email: 'dkim14@crimson.ua.edu',
+      ai_draft_message: 'Hello Daniel, please confirm the AIMS page by Dec 9.',
       due_date: '2026-12-09',
       follow_up_count: 0,
       status: 'Sent',

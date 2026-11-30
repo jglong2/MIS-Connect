@@ -148,11 +148,11 @@ describe('draftRefreshMessage', () => {
 
   it('prefills a group draft with what is on file and the due date', () => {
     const msg = draftRefreshMessage(row(health, 'group:aims'), due, { today: DEMO_TODAY, signer: 'Dana Ellis' });
-    expect(msg).toMatch(/^Hi Jadyn,/);
+    expect(msg).toMatch(/^Hi Daniel,/);
     expect(msg).toContain('Fall 2026 refresh of AIMS\'s page');
     expect(msg).toContain('meets Tuesdays · 6:30 PM · Fall and Spring semesters');
     expect(msg).toContain(
-      'officers Jadyn Watkins (President), Dorsa Taheri (Vice President), Hannah Dillon (Treasurer), Taylor Muraski (Secretary), Jeff Lucas (Advisor, MIS Undergraduate Coordinator)',
+      'officers Daniel Kim (President), Molly Waldron (Vice President), Omar Carter (Events Chair)',
     );
     expect(msg).toContain('by Dec 9, 2026');
     expect(msg).toMatch(/Dana Ellis$/);
@@ -205,9 +205,9 @@ describe('applyRefreshSends and closeRefreshedRequests', () => {
 
   it('creates a Sent request due in 14 days, or a follow-up on an open one, never beyond 2', () => {
     const seed = live().refreshRequests;
-    const next = applyRefreshSends(seed, [item('group', 'aims', 'JSWatkins4@crimson.ua.edu'), item('group', 'women-in-tech'), item('staff', 'mis-330-staff')], DEMO_TODAY, idFor);
+    const next = applyRefreshSends(seed, [item('group', 'aims', 'DKim14@crimson.ua.edu'), item('group', 'women-in-tech'), item('staff', 'mis-330-staff')], DEMO_TODAY, idFor);
     const aims = next.find((r) => r.entry_id === 'aims');
-    expect(aims).toMatchObject({ status: 'Sent', due_date: '2026-12-09', follow_up_count: 0, sent_at: DEMO_TODAY, semester: 'Fall 2026', recipient_email: 'jswatkins4@crimson.ua.edu' });
+    expect(aims).toMatchObject({ status: 'Sent', due_date: '2026-12-09', follow_up_count: 0, sent_at: DEMO_TODAY, semester: 'Fall 2026', recipient_email: 'dkim14@crimson.ua.edu' });
     const wit = next.filter((r) => r.entry_id === 'women-in-tech');
     expect(wit).toHaveLength(1);
     expect(wit[0]).toMatchObject({ follow_up_count: 2, due_date: '2026-12-09' });

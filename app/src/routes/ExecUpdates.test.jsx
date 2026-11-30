@@ -86,7 +86,7 @@ describe('Edit group (CAP-7, Exec path)', () => {
       group_id: 'aims',
       source: 'Manual edit',
       status: 'Pending',
-      submitted_by: 'Aaliyah Brooks',
+      submitted_by: 'Molly Waldron',
       submitted_at: '2026-11-25',
       proposed_changes: { fields: { meeting_cadence: NEW_CADENCE }, roster: null },
     });
@@ -176,7 +176,8 @@ describe('Roster update (CAP-8, Exec path)', () => {
     expect(screen.getByRole('heading', { name: 'Parsed officers (5)' })).toBeInTheDocument();
     const table = screen.getByRole('table', { name: 'Parsed officers (5)' });
     expect(within(table).getAllByRole('row')).toHaveLength(6);
-    expect(screen.getByLabelText('Name, row 1')).toHaveValue('Aaliyah Brooks');
+    expect(screen.getByLabelText('Name, row 1')).toHaveValue('Molly Waldron');
+    expect(screen.getByLabelText('UA email, row 1')).toHaveValue('mwaldron@crimson.ua.edu');
     expect(screen.getByLabelText('Title, row 4')).toHaveValue('Events');
     expect(screen.getByLabelText('UA email, row 2')).toHaveValue('dcole2@crimson.ua.edu');
     expect(screen.getByRole('radio', { name: 'Primary contact, row 1' })).toBeChecked();
@@ -211,9 +212,9 @@ describe('Roster update (CAP-8, Exec path)', () => {
 
     expect(screen.getByRole('status')).toHaveTextContent(SENT);
     expect(screen.getByText(PENDING_BANNER)).toBeInTheDocument();
-    // Live roster is unchanged: Jadyn Watkins is still the primary contact.
+    // Live roster is unchanged: Daniel Kim is still the primary contact.
     const rows = within(screen.getByRole('table', { name: 'Officers' })).getAllByRole('row').slice(1);
-    expect(rows[0]).toHaveTextContent('Jadyn Watkins');
+    expect(rows[0]).toHaveTextContent('Daniel Kim');
     expect(rows[0]).toHaveTextContent('primary contact');
     expect(screen.queryByText('Devin Cole')).not.toBeInTheDocument();
 
@@ -225,10 +226,11 @@ describe('Roster update (CAP-8, Exec path)', () => {
     expect(sub.ai_parsed_roster[3].exec_title).toBe('Events');
     const { officers, added, removed, changed } = sub.proposed_changes.roster;
     expect(officers[3]).toMatchObject({ name: 'Omar Carter', exec_title: 'Events Chair' });
-    // The sample post shares no one with the real AIMS roster.
-    expect(added.map((o) => o.name)).toEqual(['Aaliyah Brooks', 'Devin Cole', 'Lena Park', 'Omar Carter', 'Tess Nguyen']);
-    expect(removed.map((o) => o.name)).toEqual(['Jadyn Watkins', 'Dorsa Taheri', 'Hannah Dillon', 'Taylor Muraski', 'Jeff Lucas']);
-    expect(changed).toEqual([]);
+    // With Omar's title fixed back to Events Chair, only Molly Waldron changes
+    // (Vice President to President, now primary).
+    expect(added.map((o) => o.name)).toEqual(['Devin Cole', 'Lena Park', 'Tess Nguyen']);
+    expect(removed.map((o) => o.name)).toEqual(['Daniel Kim']);
+    expect(changed.map((c) => [c.after.name, c.fields])).toEqual([['Molly Waldron', ['exec_title', 'is_primary_contact']]]);
   });
 
   it('roster replaces only the officers part of an open edit submission', async () => {
@@ -285,20 +287,13 @@ describe('Roster update (CAP-8, Exec path)', () => {
     await user.click(screen.getByLabelText('Officer list'));
     await user.paste(
       [
-        'President Jadyn Watkins jswatkins4@crimson.ua.edu',
-        'Vice President Dorsa Taheri dtaheri@crimson.ua.edu',
-        'Treasurer Hannah Dillon hdillon@crimson.ua.edu',
-        'Secretary Taylor Muraski tlmuraski@crimson.ua.edu',
-        'Jeff Lucas jslucas@ua.edu',
+        'President Daniel Kim dkim14@crimson.ua.edu',
+        'Vice President Molly Waldron mwaldron@crimson.ua.edu',
+        'Events Chair Omar Carter ocarter3@crimson.ua.edu',
       ].join('\n'),
     );
     await user.click(screen.getByRole('button', { name: 'Read roster' }));
-    expect(screen.getByRole('heading', { name: 'Parsed officers (5)' })).toBeInTheDocument();
-    // The advisor's long title is typed in by hand.
-    const title = screen.getByLabelText('Title, row 5');
-    await user.clear(title);
-    await user.click(title);
-    await user.paste('Advisor, MIS Undergraduate Coordinator');
+    expect(screen.getByRole('heading', { name: 'Parsed officers (3)' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Submit for approval' }));
     expect(screen.getByRole('alert')).toHaveTextContent('No changes to submit.');
     expect(savedState().updateSubmissions).toEqual([]);
@@ -357,7 +352,7 @@ describe('Returned submission and student view', () => {
     },
     pasted_roster_text: 'Events: Omar Carter ocarter3@crimson.ua.edu',
     ai_parsed_roster: [],
-    submitted_by: 'Aaliyah Brooks',
+    submitted_by: 'Molly Waldron',
     submitted_at: '2026-11-24',
     status: 'Returned',
     return_note: "Omar's title should be Events Chair.",

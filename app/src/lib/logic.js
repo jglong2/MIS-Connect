@@ -96,3 +96,214 @@ export function officersFor(groupId, roster, people) {
     .sort((a, b) => Number(b.is_primary_contact) - Number(a.is_primary_contact) || a._i - b._i)
     .map(({ _i, ...rest }) => rest);
 }
+
+// ---------- Exec side (slice 2) ----------
+
+// Whole days from `from` to `to` ('YYYY-MM-DD'), computed in UTC so time
+// zones and DST never add or drop a day. Null if either date is missing.
+export function daysBetween(from, to) {
+  const a = parseYmd(from);
+  const b = parseYmd(to);
+  if (!a || !b) return null;
+  const ms = Date.UTC(b.year, b.month - 1, b.day) - Date.UTC(a.year, a.month - 1, a.day);
+  return Math.round(ms / 86400000);
+}
+
+// Requests older than 7 days get a "Waiting {n} days" pill.
+export const WAITING_AFTER_DAYS = 7;
+
+export function waitingDays(request, today) {
+  const n = daysBetween(request.submitted_at, today);
+  return n !== null && n > WAITING_AFTER_DAYS ? n : null;
+}
+
+// Role scope. An Exec acts only on their own group; the Coordinator may
+// handle join requests on any group. (Coordinator editing is slice 3.)
+export function isOwnExec(role, groupId) {
+  return Boolean(role) && role.id === 'exec' && role.group_id === groupId;
+}
+
+export function canHandleRequests(role, groupId) {
+  return isOwnExec(role, groupId) || (Boolean(role) && role.id === 'coordinator');
+}
+
+export function newRequestsFor(groupId, joinRequests) {
+  return joinRequests.filter((r) => r.group_id === groupId && r.status === 'New');
+}
+
+// A group has at most one open submission (Pending or Returned).
+export const OPEN_STATUSES = ['Pending', 'Returned'];
+
+export function openSubmissionFor(groupId, submissions) {
+  return (submissions || []).find((s) => s.group_id === groupId && OPEN_STATUSES.includes(s.status)) || null;
+}
+
+// Fields on the Edit group form, in form order. Required: name, description,
+// how to join (data-model.md).
+export const GROUP_FIELDS = [
+  { key: 'name', label: 'Group name', required: true },
+  { key: 'description', label: 'Description', required: true, multiline: true },
+  { key: 'who_its_for', label: "Who it's for", multiline: true },
+  { key: 'meeting_cadence', label: 'Meeting cadence' },
+  { key: 'how_to_join', label: 'How to join', required: true, multiline: true },
+  { key: 'apply_link', label: 'Apply link' },
+  { key: 'channel_access_note', label: 'Channel access note', multiline: true },
+];
+
+// Only the fields whose trimmed value differs from the live group.
+export function groupDiff(group, proposed) {
+  const changes = [];
+  for (const f of GROUP_FIELDS) {
+    const current = (group[f.key] ?? '').toString();
+    const next = (proposed[f.key] ?? '').toString().trim();
+    if (current.trim() !== next) changes.push({ field: f.key, label: f.label, current, proposed: next });
+  }
+  return changes;
+}
+
+// Officer diff: matches by email first, then by name (case-insensitive).
+// `current` is officersFor(...) output; `proposed` rows are
+// { name, exec_title, ua_email, is_primary_contact }.
+export function officerDiff(current, proposed) {
+  const norm = (v) => (v || '').trim().toLowerCase();
+  const remaining = current.map((o) => ({
+    name: o.person.name,
+    exec_title: o.exec_title,
+    ua_email: o.person.ua_email,
+    is_primary_contact: Boolean(o.is_primary_contact),
+  }));
+  const added = [];
+  const changed = [];
+  const unchanged = [];
+  for (const row of proposed) {
+    let i = remaining.findIndex((c) => norm(c.ua_email) && norm(c.ua_email) === norm(row.ua_email));
+    if (i < 0) i = remaining.findIndex((c) => norm(c.name) && norm(c.name) === norm(row.name));
+    if (i < 0) {
+      added.push(row);
+      continue;
+    }
+    const [before] = remaining.splice(i, 1);
+    const fields = ['name', 'exec_title', 'ua_email', 'is_primary_contact'].filter((k) =>
+      k === 'is_primary_contact' ? before[k] !== Boolean(row[k]) : norm(before[k]) !== norm(row[k]),
+    );
+    if (fields.length) changed.push({ before, after: row, fields });
+    else unchanged.push(row);
+  }
+  return { added, removed: remaining, changed, unchanged };
+}
+
+// ---------- Roster read ("Read by AI") ----------
+// A deterministic local parser. Nothing leaves the browser. It reads one
+// officer per email address: the text before each email is split into a
+// title and a name. Lines with no email are returned as unparsed.
+
+const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
+
+const TITLE_WORDS = new Set([
+  'president', 'pres', 'co-president', 'vice', 'vp', 'treasurer', 'secretary', 'chair', 'co-chair',
+  'chairperson', 'events', 'event', 'marketing', 'director', 'officer', 'lead', 'coordinator',
+  'membership', 'outreach', 'social', 'media', 'public', 'relations', 'pr', 'historian', 'webmaster',
+  'technology', 'tech', 'communications', 'finance', 'head', 'external', 'internal', 'corporate',
+  'professional', 'development', 'mentorship', 'recruitment', 'philanthropy', 'of', 'and', '&',
+]);
+
+const TITLE_ALIASES = { pres: 'President', vp: 'Vice President', 'vice pres': 'Vice President' };
+
+function titleCase(text) {
+  return text
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => (w === 'of' || w === 'and' ? w : w[0].toUpperCase() + w.slice(1)))
+    .join(' ');
+}
+
+function normalizeTitle(raw) {
+  const t = raw.replace(/\s+/g, ' ').trim();
+  const alias = TITLE_ALIASES[t.toLowerCase()];
+  if (alias) return alias;
+  if (/^vp\b/i.test(t)) return `VP${t.slice(2)}`.replace(/\s+/g, ' ');
+  return titleCase(t.toLowerCase()).replace(/^Vp\b/, 'VP');
+}
+
+function normalizeName(raw) {
+  const n = raw.replace(/\s+/g, ' ').trim();
+  // Fix all-lowercase or all-uppercase names; leave mixed case alone.
+  return n === n.toLowerCase() || n === n.toUpperCase() ? titleCase(n.toLowerCase()) : n;
+}
+
+const isTitleWord = (w) => TITLE_WORDS.has(w.toLowerCase().replace(/[^a-z&-]/g, ''));
+
+// "Pres - Aaliyah Brooks", "VP: Devin Cole", "Treasurer Lena Park",
+// "Tess Nguyen, Marketing chair" -> { title, name }
+function splitTitleAndName(text) {
+  const parts = text
+    .split(/\s[-–—|]\s|[:|,()<>\[\]•]|\s[-–—]$|^[-–—]\s/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.length >= 2) {
+    const titleIdx = parts.findIndex((p) => p.split(/\s+/).every(isTitleWord));
+    if (titleIdx >= 0) {
+      const name = parts.filter((_, i) => i !== titleIdx).join(' ');
+      return { title: parts[titleIdx], name };
+    }
+  }
+  const words = parts.join(' ').split(/\s+/).filter(Boolean);
+  let head = 0;
+  while (head < words.length && isTitleWord(words[head])) head += 1;
+  if (head > 0 && head < words.length) {
+    return { title: words.slice(0, head).join(' '), name: words.slice(head).join(' ') };
+  }
+  let tail = words.length;
+  while (tail > 0 && isTitleWord(words[tail - 1])) tail -= 1;
+  if (tail < words.length && tail > 0) {
+    return { title: words.slice(tail).join(' '), name: words.slice(0, tail).join(' ') };
+  }
+  return { title: '', name: words.join(' ') };
+}
+
+const hasWords = (text) => /[A-Za-z]{2,}/.test(text);
+const cleanEdge = (text) => text.replace(/^[\s,;.!-]+|[\s,;]+$/g, '').trim();
+
+export function parseRoster(text) {
+  const rows = [];
+  const unparsed = [];
+  for (const rawLine of String(text || '').split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    const matches = [...line.matchAll(EMAIL_RE)];
+    if (matches.length === 0) {
+      unparsed.push(line);
+      continue;
+    }
+    let start = 0;
+    for (const m of matches) {
+      const before = cleanEdge(line.slice(start, m.index).replace(/^[\s)>\]]+/, ''));
+      start = m.index + m[0].length;
+      const { title, name } = splitTitleAndName(before);
+      rows.push({
+        name: normalizeName(name),
+        exec_title: title ? normalizeTitle(title) : '',
+        ua_email: m[0].toLowerCase(),
+        is_primary_contact: false,
+      });
+    }
+    const after = cleanEdge(line.slice(start).replace(/^[\s)>\]]+/, ''));
+    if (hasWords(after)) unparsed.push(after);
+  }
+  if (rows.length) {
+    const pres = rows.findIndex((r) => /^(co-)?president$/i.test(r.exec_title));
+    rows[pres >= 0 ? pres : 0].is_primary_contact = true;
+  }
+  return { rows, unparsed };
+}
+
+// The demo's "Use sample officer post": a messy Teams post with the new AIMS
+// officers and one chatter line the parser can't read.
+export const SAMPLE_OFFICER_POST = [
+  'Pres - Aaliyah Brooks abrooks2@crimson.ua.edu',
+  'VP: Devin Cole (dcole2@crimson.ua.edu)',
+  'treasurer lena park lpark@crimson.ua.edu',
+  'Events: Omar Carter <ocarter3@crimson.ua.edu>',
+  'Marketing chair - Tess Nguyen, tnguyen9@crimson.ua.edu',
+  'congrats everyone!!',
+].join('\n');

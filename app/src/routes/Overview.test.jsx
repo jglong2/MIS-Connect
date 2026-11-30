@@ -17,7 +17,7 @@ describe('Hub home and overview', () => {
     renderAt('#/get-involved');
     expect(screen.getByRole('heading', { level: 1, name: 'Get Involved' })).toBeInTheDocument();
     const expected = {
-      AIMS: 'AIMS, Updated Nov 2026',
+      AIMS: 'AIMS, Needs review · Updated Mar 2026',
       'Cybersecurity Club': 'Cybersecurity Club, Updated Nov 2026',
       'Women in Tech': 'Women in Tech, Needs review · Updated Sep 2025',
       CMISS: 'CMISS, Updated Oct 2026',

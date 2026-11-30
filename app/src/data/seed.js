@@ -72,7 +72,9 @@ export const groups = [
     apply_link: 'https://mysource.ua.edu/organization/aims',
     group_alias_email: null,
     status: 'Published',
-    last_updated: '2026-11-12',
+    // Spring 2026, so AIMS shows Needs review until the Coordinator approves
+    // the Exec's update (Flows 3 and 6).
+    last_updated: '2026-03-18',
   },
   {
     group_id: 'cybersecurity-club',
@@ -267,13 +269,60 @@ export const staffRoles = [
   },
 ];
 
-// JOIN_REQUEST records are created in the browser session by the join form.
+// JOIN_REQUEST. The join form adds records in the browser session; these
+// three AIMS requests are waiting when the demo starts (Flow 4). One is
+// 9 days older than DEMO_TODAY, so it shows "Waiting 9 days".
 // Shape: { request_id, group_id, student_name, ua_email, interest_note,
 //          submitted_at, status: 'New' | 'Added to channel' | 'Declined',
 //          reviewed_by, reviewed_at }
-export const joinRequests = [];
+export const joinRequests = [
+  {
+    request_id: 'jr-seed-1',
+    group_id: 'aims',
+    student_name: 'Jamal Wright',
+    ua_email: 'jwright9@crimson.ua.edu',
+    interest_note: "I transferred this fall and don't know anyone in MIS yet. Interested in the employer nights.",
+    submitted_at: '2026-11-16',
+    status: 'New',
+    reviewed_by: null,
+    reviewed_at: null,
+  },
+  {
+    request_id: 'jr-seed-2',
+    group_id: 'aims',
+    student_name: 'Priya Shah',
+    ua_email: 'pshah3@crimson.ua.edu',
+    interest_note: 'Looking for resume help and internship leads.',
+    submitted_at: '2026-11-21',
+    status: 'New',
+    reviewed_by: null,
+    reviewed_at: null,
+  },
+  {
+    request_id: 'jr-seed-3',
+    group_id: 'aims',
+    student_name: 'Ben Ortiz',
+    ua_email: 'bortiz@crimson.ua.edu',
+    interest_note: "I'm a marketing major. Is this the marketing club?",
+    submitted_at: '2026-11-23',
+    status: 'New',
+    reviewed_by: null,
+    reviewed_at: null,
+  },
+];
+
+// UPDATE_SUBMISSION records are created in the browser session when an Exec
+// submits an edit or a roster update. At most one open (Pending or Returned)
+// per group. Shape: { submission_id, group_id,
+//   source: 'Manual edit' | 'Roster update (AI)',
+//   proposed_changes: { fields: { [field]: value },   // only changed fields
+//                       roster: null | { officers, added, removed, changed } },
+//   pasted_roster_text, ai_parsed_roster, submitted_by, submitted_at,
+//   status: 'Pending' | 'Returned' | 'Approved', return_note,
+//   reviewed_by, reviewed_at, published_at }
+export const updateSubmissions = [];
 
 export function createSeed() {
   // Deep copy so session edits never mutate the module-level seed.
-  return structuredClone({ people, groups, groupRoster, courses, staffRoles, joinRequests });
+  return structuredClone({ people, groups, groupRoster, courses, staffRoles, joinRequests, updateSubmissions });
 }

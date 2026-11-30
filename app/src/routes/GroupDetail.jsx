@@ -1,11 +1,20 @@
 import { useStore } from '../state/store.jsx';
-import { FRESHNESS, groupFreshness, officersFor } from '../lib/logic.js';
+import {
+  canHandleRequests,
+  FRESHNESS,
+  groupFreshness,
+  isOwnExec as isOwnExecOf,
+  newRequestsFor,
+  officersFor,
+  openSubmissionFor,
+} from '../lib/logic.js';
 import { PROGRAM_OFFICE } from '../data/seed.js';
 import Breadcrumb from '../components/Breadcrumb.jsx';
 import FreshnessPill from '../components/FreshnessPill.jsx';
 import OfficerTable from '../components/OfficerTable.jsx';
 import JoinRequestForm from '../components/JoinRequestForm.jsx';
-import { ClockIcon, ExternalIcon } from '../components/Icons.jsx';
+import SubmissionBanner from '../components/SubmissionBanner.jsx';
+import { ClockIcon, ExternalIcon, SparkleIcon } from '../components/Icons.jsx';
 import NotFound from './NotFound.jsx';
 
 export default function GroupDetail({ id }) {
@@ -15,8 +24,14 @@ export default function GroupDetail({ id }) {
 
   const fresh = groupFreshness(group, today);
   const officers = officersFor(group.group_id, data.groupRoster, data.people);
-  const isOwnExec = role.id === 'exec' && role.group_id === group.group_id;
+  // Live content always comes from data.groups / groupRoster (the last
+  // approved version). Exec submissions only show in the banner.
+  const isOwnExec = isOwnExecOf(role, group.group_id);
+  const showRequests = canHandleRequests(role, group.group_id);
+  const requestCount = newRequestsFor(group.group_id, data.joinRequests).length;
+  const submission = isOwnExec ? openSubmissionFor(group.group_id, data.updateSubmissions) : null;
   const pending = fresh.state === FRESHNESS.PENDING;
+  const base = `#/groups/${group.group_id}`;
 
   return (
     <div className="wrap narrow">
@@ -36,7 +51,29 @@ export default function GroupDetail({ id }) {
             <FreshnessPill freshness={fresh} />
           </div>
         </div>
+        {(isOwnExec || showRequests) && (
+          <div className="header-actions">
+            {isOwnExec && (
+              <>
+                <a className="btn btn-outline" href={`${base}/edit`}>
+                  Edit
+                </a>
+                <a className="btn btn-outline" href={`${base}/roster`}>
+                  <SparkleIcon />
+                  Paste roster update
+                </a>
+              </>
+            )}
+            {showRequests && (
+              <a className="btn btn-outline" href={`${base}/requests`}>
+                {requestCount > 0 ? `Requests (${requestCount})` : 'Requests'}
+              </a>
+            )}
+          </div>
+        )}
       </div>
+
+      <SubmissionBanner submission={submission} groupId={group.group_id} />
 
       {fresh.state === FRESHNESS.STALE && (
         <p className="stale-line">This info is from {fresh.month}. Contacts may have changed.</p>

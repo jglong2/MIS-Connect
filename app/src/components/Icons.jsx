@@ -43,3 +43,30 @@ export function ExternalIcon() {
     </svg>
   );
 }
+
+export function PencilIcon() {
+  return (
+    <svg {...base} width={18} height={18}>
+      <path d="M4 20h4L19 9l-4-4L4 16v4z" />
+      <path d="m13.5 6.5 4 4" />
+    </svg>
+  );
+}
+
+// Marks AI actions and AI-read content (DESIGN: AI action button, status pills).
+export function SparkleIcon() {
+  return (
+    <svg {...base} width={14} height={14}>
+      <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z" />
+    </svg>
+  );
+}
+
+export function CalendarIcon() {
+  return (
+    <svg {...base}>
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M16 3v4M8 3v4M3 10h18" />
+    </svg>
+  );
+}

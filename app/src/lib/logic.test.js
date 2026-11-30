@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
+  canHandleRequests,
+  daysBetween,
+  groupDiff,
+  isOwnExec,
+  newRequestsFor,
+  officerDiff,
+  openSubmissionFor,
+  parseRoster,
+  SAMPLE_OFFICER_POST,
+  waitingDays,
   formatDate,
   formatMonthYear,
   freshness,
@@ -9,7 +19,17 @@ import {
   semesterOf,
   staffRoleFreshness,
 } from './logic.js';
-import { DEMO_TODAY, groups, groupRoster, people, PROGRAM_OFFICE, DEMO_USERS, staffRoles } from '../data/seed.js';
+import {
+  DEMO_TODAY,
+  groups,
+  groupRoster,
+  joinRequests,
+  people,
+  PROGRAM_OFFICE,
+  DEMO_USERS,
+  ROLES,
+  staffRoles,
+} from '../data/seed.js';
 
 describe('semesterOf', () => {
   it.each([
@@ -107,6 +127,7 @@ describe('isUaEmail', () => {
       ...people.map((p) => p.ua_email),
       PROGRAM_OFFICE.ua_email,
       ...Object.values(DEMO_USERS).map((u) => u.ua_email),
+      ...joinRequests.map((r) => r.ua_email),
     ];
     for (const email of all) expect(isUaEmail(email), email).toBe(true);
   });
@@ -150,5 +171,137 @@ describe('officersFor and seed integrity', () => {
 
   it('has four staff roles', () => {
     expect(staffRoles).toHaveLength(4);
+  });
+});
+
+describe('daysBetween and Waiting days', () => {
+  it('counts whole days, across months and years', () => {
+    expect(daysBetween('2026-11-16', '2026-11-25')).toBe(9);
+    expect(daysBetween('2026-11-25', '2026-11-25')).toBe(0);
+    expect(daysBetween('2026-10-31', '2026-11-01')).toBe(1);
+    expect(daysBetween('2026-12-31', '2027-01-01')).toBe(1);
+    expect(daysBetween('2026-03-07', '2026-03-09')).toBe(2); // US DST change
+    expect(daysBetween(null, '2026-11-25')).toBeNull();
+  });
+
+  it('flags only requests older than 7 days', () => {
+    expect(waitingDays({ submitted_at: '2026-11-16' }, DEMO_TODAY)).toBe(9);
+    expect(waitingDays({ submitted_at: '2026-11-17' }, DEMO_TODAY)).toBe(8);
+    expect(waitingDays({ submitted_at: '2026-11-18' }, DEMO_TODAY)).toBeNull(); // exactly 7
+    expect(waitingDays({ submitted_at: DEMO_TODAY }, DEMO_TODAY)).toBeNull();
+  });
+
+  it('seed: AIMS starts with 3 New requests, one waiting 9 days, and is Needs review', () => {
+    const aims = newRequestsFor('aims', joinRequests);
+    expect(aims).toHaveLength(3);
+    expect(aims.map((r) => waitingDays(r, DEMO_TODAY)).filter(Boolean)).toEqual([9]);
+    expect(groupFreshness(groups.find((g) => g.group_id === 'aims'), DEMO_TODAY).label).toBe(
+      'Needs review · Updated Mar 2026',
+    );
+  });
+});
+
+describe('role scope', () => {
+  const [student, exec, coordinator] = ROLES;
+  it('Exec acts only on AIMS; Coordinator handles requests on any group', () => {
+    expect(isOwnExec(exec, 'aims')).toBe(true);
+    expect(isOwnExec(exec, 'cmiss')).toBe(false);
+    expect(isOwnExec(coordinator, 'aims')).toBe(false);
+    expect(isOwnExec(student, 'aims')).toBe(false);
+    expect(canHandleRequests(exec, 'aims')).toBe(true);
+    expect(canHandleRequests(exec, 'cmiss')).toBe(false);
+    expect(canHandleRequests(coordinator, 'cmiss')).toBe(true);
+    expect(canHandleRequests(student, 'aims')).toBe(false);
+  });
+
+  it('openSubmissionFor finds only Pending or Returned', () => {
+    const subs = [
+      { group_id: 'aims', status: 'Approved' },
+      { group_id: 'aims', status: 'Returned', submission_id: 'r' },
+      { group_id: 'cmiss', status: 'Pending' },
+    ];
+    expect(openSubmissionFor('aims', subs).submission_id).toBe('r');
+    expect(openSubmissionFor('women-in-tech', subs)).toBeNull();
+    expect(openSubmissionFor('aims', undefined)).toBeNull();
+  });
+});
+
+describe('parseRoster', () => {
+  it('reads the sample officer post: 5 officers, the chatter line unparsed, President primary', () => {
+    const { rows, unparsed } = parseRoster(SAMPLE_OFFICER_POST);
+    expect(rows).toEqual([
+      { name: 'Aaliyah Brooks', exec_title: 'President', ua_email: 'abrooks2@crimson.ua.edu', is_primary_contact: true },
+      { name: 'Devin Cole', exec_title: 'Vice President', ua_email: 'dcole2@crimson.ua.edu', is_primary_contact: false },
+      { name: 'Lena Park', exec_title: 'Treasurer', ua_email: 'lpark@crimson.ua.edu', is_primary_contact: false },
+      { name: 'Omar Carter', exec_title: 'Events', ua_email: 'ocarter3@crimson.ua.edu', is_primary_contact: false },
+      { name: 'Tess Nguyen', exec_title: 'Marketing Chair', ua_email: 'tnguyen9@crimson.ua.edu', is_primary_contact: false },
+    ]);
+    expect(unparsed).toEqual(['congrats everyone!!']);
+  });
+
+  it('reads several officers on one line and trailing chatter after the last email', () => {
+    const { rows, unparsed } = parseRoster(
+      'Pres - Ana Ruiz aruiz@crimson.ua.edu, VP: Devin Cole dcole2@crimson.ua.edu congrats everyone!!',
+    );
+    expect(rows.map((r) => [r.name, r.exec_title])).toEqual([
+      ['Ana Ruiz', 'President'],
+      ['Devin Cole', 'Vice President'],
+    ]);
+    expect(unparsed).toEqual(['congrats everyone!!']);
+  });
+
+  it('handles "Name, Title, email", mixed-case emails, and blank lines', () => {
+    const { rows } = parseRoster('\n  Tess Nguyen, Marketing Chair, TNguyen9@Crimson.UA.edu  \n\n');
+    expect(rows).toEqual([
+      { name: 'Tess Nguyen', exec_title: 'Marketing Chair', ua_email: 'tnguyen9@crimson.ua.edu', is_primary_contact: true },
+    ]);
+  });
+
+  it('keeps non-UA emails as rows so the review step can flag them', () => {
+    const { rows } = parseRoster('Treasurer Lena Park lena.park@gmail.com');
+    expect(rows[0].ua_email).toBe('lena.park@gmail.com');
+    expect(isUaEmail(rows[0].ua_email)).toBe(false);
+  });
+
+  it('makes the first row primary when no one is President', () => {
+    const { rows } = parseRoster('VP: A One a1@ua.edu\nTreasurer B Two b2@ua.edu');
+    expect(rows.map((r) => r.is_primary_contact)).toEqual([true, false]);
+  });
+
+  it('returns zero rows for empty text or chatter only', () => {
+    expect(parseRoster('')).toEqual({ rows: [], unparsed: [] });
+    expect(parseRoster(null)).toEqual({ rows: [], unparsed: [] });
+    expect(parseRoster('congrats everyone!!\nsee you wednesday')).toEqual({
+      rows: [],
+      unparsed: ['congrats everyone!!', 'see you wednesday'],
+    });
+  });
+});
+
+describe('diffs', () => {
+  it('groupDiff lists only changed fields', () => {
+    const aims = groups.find((g) => g.group_id === 'aims');
+    const changes = groupDiff(aims, { ...aims, meeting_cadence: 'Every Thursday · 6:00 PM · Alston 10 ' });
+    expect(changes).toEqual([
+      {
+        field: 'meeting_cadence',
+        label: 'Meeting cadence',
+        current: aims.meeting_cadence,
+        proposed: 'Every Thursday · 6:00 PM · Alston 10',
+      },
+    ]);
+    expect(groupDiff(aims, aims)).toEqual([]);
+  });
+
+  it('officerDiff: sample post against the AIMS roster', () => {
+    const current = officersFor('aims', groupRoster, people);
+    const { added, removed, changed, unchanged } = officerDiff(current, parseRoster(SAMPLE_OFFICER_POST).rows);
+    expect(added.map((o) => o.name)).toEqual(['Devin Cole', 'Lena Park', 'Tess Nguyen']);
+    expect(removed.map((o) => o.name)).toEqual(['Daniel Kim']);
+    expect(changed.map((c) => [c.after.name, c.fields])).toEqual([
+      ['Aaliyah Brooks', ['exec_title', 'is_primary_contact']],
+      ['Omar Carter', ['exec_title']],
+    ]);
+    expect(unchanged).toEqual([]);
   });
 });

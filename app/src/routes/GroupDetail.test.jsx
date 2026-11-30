@@ -67,7 +67,7 @@ describe('Group detail', () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/Most requests are answered within a week/)).toBeInTheDocument();
 
-    const [req] = savedState().joinRequests;
+    const [req] = savedState().joinRequests.filter((r) => r.ua_email === 'mthompson7@crimson.ua.edu');
     expect(req).toMatchObject({
       group_id: 'cybersecurity-club',
       student_name: 'Maya Thompson',
@@ -94,7 +94,8 @@ describe('Group detail', () => {
     renderAt('#/groups/aims');
     await user.click(screen.getByRole('button', { name: 'Request to join' }));
     expect(screen.getByText('Request sent')).toBeInTheDocument();
-    expect(savedState().joinRequests[0].interest_note).toBe('');
+    const mine = savedState().joinRequests.find((r) => r.ua_email === 'mthompson7@crimson.ua.edu');
+    expect(mine.interest_note).toBe('');
   });
 
   it("hides the join form from the group's own Exec only", () => {

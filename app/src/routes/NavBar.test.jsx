@@ -78,7 +78,9 @@ describe('Role switcher and nav', () => {
     await user.click(avatarButton());
     await user.click(screen.getByRole('button', { name: 'Reset demo data' }));
     expect(screen.getByRole('button', { name: 'Request to join' })).toBeInTheDocument();
-    expect(savedState().joinRequests).toHaveLength(0);
+    // Back to the seed: only the three AIMS requests the demo starts with.
+    expect(savedState().joinRequests).toHaveLength(3);
+    expect(savedState().joinRequests.every((r) => r.group_id === 'aims')).toBe(true);
   });
 
   it('marks Get Involved as current on detail pages and has a phone menu button', () => {

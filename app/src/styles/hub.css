@@ -16,6 +16,9 @@
   --color-text-muted: #6b6560;
   --color-success: #166534;
   --color-success-tint: #e7f6ed;
+  --color-danger: #dc2626;
+  --color-danger-hover: #b91c1c; /* derived: darker danger for hover */
+  --color-danger-tint: #fdecec;
   --color-warning: #8a5300;
   --color-warning-tint: #fdf3e1;
   --color-pending: #57534e;
@@ -738,6 +741,330 @@ textarea {
   text-align: center;
 }
 
+/* ---------- Exec controls (slice 2) ---------- */
+
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.pill svg,
+.btn svg {
+  vertical-align: -2px;
+  flex: none;
+}
+
+.pill svg {
+  margin-right: 2px;
+}
+
+/* Group card with the Exec's pencil beside the card link (no nested links). */
+.card-with-edit {
+  position: relative;
+  display: grid;
+}
+
+.card-with-edit > .card-link {
+  padding-right: calc(var(--space-5) + var(--tap-min));
+}
+
+.icon-action {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  width: var(--tap-min);
+  height: var(--tap-min);
+  display: grid;
+  place-items: center;
+  color: var(--color-text-muted);
+  border-radius: var(--radius-md);
+}
+
+.icon-action:hover {
+  background: var(--color-surface-muted);
+  color: var(--color-primary);
+}
+
+/* Submission banner: Exec only, never shown to students. */
+.submission-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-top: var(--space-4);
+  border-radius: var(--radius-lg);
+  padding: 14px 18px;
+  font: var(--type-body);
+}
+
+.submission-banner a {
+  color: inherit;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+}
+
+.submission-banner.pending {
+  background: var(--color-primary-tint);
+  color: var(--color-primary);
+}
+
+.submission-banner.returned {
+  background: var(--color-warning-tint);
+  color: var(--color-warning);
+}
+
+/* Buttons */
+
+.btn:disabled {
+  cursor: not-allowed;
+  background: var(--color-surface-muted);
+  border-color: var(--color-input-border);
+  color: var(--color-text-muted);
+}
+
+.btn-danger {
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+  color: var(--color-primary-foreground);
+}
+
+.btn-danger:hover {
+  background: var(--color-danger-hover);
+  border-color: var(--color-danger-hover);
+}
+
+.btn-danger-text {
+  background: none;
+  border-color: transparent;
+  color: var(--color-danger);
+}
+
+.btn-danger-text:hover {
+  background: var(--color-danger-tint);
+  color: var(--color-danger-hover); /* 5.66:1 on danger-tint */
+}
+
+.link-button {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: var(--type-body);
+  font-weight: 500;
+  color: var(--color-primary);
+  text-decoration: underline;
+  cursor: pointer;
+  min-height: var(--tap-min);
+  margin-top: var(--space-2);
+}
+
+.form-actions.end {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+form > .form-actions.end {
+  margin-top: var(--space-5);
+}
+
+/* Form validation */
+
+.field-error {
+  color: var(--color-danger);
+  font: var(--type-meta);
+  font-weight: 500;
+  margin-top: 6px;
+}
+
+.field-error:focus {
+  outline: none;
+}
+
+input[aria-invalid='true'],
+textarea[aria-invalid='true'] {
+  border-color: var(--color-danger);
+  border-width: 2px;
+}
+
+.optional {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+label.first-label {
+  margin-top: 0;
+}
+
+textarea[readonly] {
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+}
+
+/* Join requests */
+
+.request-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-4);
+}
+
+.narrow .request-list .card {
+  margin-top: 0;
+}
+
+.request-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.request-main {
+  min-width: 0;
+}
+
+.request-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.request-row .meta-row {
+  margin: var(--space-2) 0;
+}
+
+.request-note {
+  color: var(--color-text);
+  font-size: 15px;
+}
+
+.request-actions {
+  display: flex;
+  gap: var(--space-2);
+  flex: none;
+}
+
+.empty-line {
+  color: var(--color-text-muted);
+}
+
+.section-title:focus {
+  outline: none;
+}
+
+/* Decline dialog: the only dialog. */
+
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(28, 25, 23, 0.5);
+  display: grid;
+  place-items: center;
+  padding: var(--gutter-mobile);
+}
+
+.dialog {
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  box-shadow: var(--shadow-soft);
+  max-width: 480px;
+  width: 100%;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}
+
+/* Roster review */
+
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.roster-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: var(--space-3);
+}
+
+.roster-table th {
+  text-align: left;
+  font: var(--type-meta);
+  color: var(--color-text-muted);
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.roster-table td {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: top;
+}
+
+.roster-table .primary-cell,
+.roster-table .remove-cell {
+  white-space: nowrap;
+  width: 1%;
+}
+
+.roster-table td[data-label='UA email'] {
+  width: 38%;
+}
+
+.radio-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  min-height: var(--tap-min);
+  min-width: var(--tap-min);
+  cursor: pointer;
+}
+
+.radio-label input {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--color-primary);
+}
+
+.radio-text {
+  display: none;
+}
+
+.notice-warn {
+  margin-top: var(--space-4);
+  background: var(--color-warning-tint);
+  color: var(--color-warning);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  font-size: 15px;
+}
+
+.notice-warn ul {
+  margin: var(--space-2) 0 0;
+  padding-left: 1.2em;
+  font-weight: 600;
+}
+
 /* ---------- 640–1023px ---------- */
 
 @media (max-width: 1023px) {
@@ -912,6 +1239,90 @@ textarea {
   .stale-line a,
   .pending-line a {
     min-height: var(--tap-min);
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* Exec pages: single column, full-width actions, 44px targets. */
+  .header-actions {
+    width: 100%;
+  }
+
+  .header-actions .btn {
+    flex: 1 1 100%;
+  }
+
+  .form-actions.end {
+    flex-direction: column-reverse;
+  }
+
+  .request-row {
+    flex-direction: column;
+  }
+
+  .request-actions {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .request-actions .btn,
+  .dialog-actions .btn {
+    width: 100%;
+  }
+
+  .dialog-actions {
+    flex-direction: column-reverse;
+  }
+
+  .request-row .meta-row a,
+  .submission-banner a {
+    min-height: var(--tap-min);
+  }
+
+  /* Roster table stacks into labeled rows on phones. */
+  .roster-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .roster-table,
+  .roster-table tbody,
+  .roster-table tr,
+  .roster-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .roster-table tr {
+    padding: var(--space-3) 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .roster-table td {
+    border: 0;
+    padding: var(--space-1) 0;
+  }
+
+  .roster-table td[data-label]:not(.primary-cell)::before {
+    content: attr(data-label);
+    display: block;
+    font: var(--type-label);
+    margin-bottom: 4px;
+  }
+
+  .roster-table .radio-text {
+    display: inline;
+  }
+
+  .roster-table input[type='text'],
+  .roster-table input[type='email'] {
+    min-height: var(--tap-min);
+  }
+
+  .link-button {
     display: inline-flex;
     align-items: center;
   }

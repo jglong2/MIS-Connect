@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../state/store.jsx';
 import { ROLES } from '../data/seed.js';
 import { MenuIcon } from './Icons.jsx';
+import misLogo from '../assets/mis-logo-white.png';
 import { isCoordinator } from '../lib/logic.js';
 
 const LINKS = [
@@ -79,8 +80,9 @@ export default function NavBar({ section }) {
   return (
     <header className="nav-bar">
       <div className="nav-inner">
-        <a className="brand" href="#/">
-          MIS HUB
+        <a className="brand" href="#/" aria-label="MIS Hub home">
+          <img className="brand-logo" src={misLogo} alt="" />
+          <span className="brand-text" aria-hidden="true">HUB</span>
         </a>
         <nav className="nav-links-wrap" aria-label="Main" ref={menuWrap}>
           <button

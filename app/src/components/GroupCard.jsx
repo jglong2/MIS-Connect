@@ -2,6 +2,7 @@ import { useStore } from '../state/store.jsx';
 import { canEditGroup, groupFreshness } from '../lib/logic.js';
 import FreshnessPill from './FreshnessPill.jsx';
 import { PencilIcon } from './Icons.jsx';
+import { GROUP_LOGOS } from '../data/logos.js';
 
 // The whole card is one link; its accessible name carries the freshness text.
 // Edit roles (the group's own Exec, the Coordinator) also get a pencil link to Edit, placed beside the card
@@ -17,9 +18,13 @@ export default function GroupCard({ group }) {
       aria-label={`${group.name}, ${fresh.label}`}
       aria-describedby={whoId}
     >
-      <div className="group-icon" aria-hidden="true">
-        {group.initials}
-      </div>
+      {GROUP_LOGOS[group.group_id] ? (
+        <img className="group-logo" src={GROUP_LOGOS[group.group_id]} alt="" />
+      ) : (
+        <div className="group-icon" aria-hidden="true">
+          {group.initials}
+        </div>
+      )}
       <h3 className="card-title">{group.name}</h3>
       <p className="who" id={whoId}>
         {group.who_its_for}

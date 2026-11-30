@@ -17,6 +17,7 @@ import {
   isUaEmail,
   officersFor,
   semesterOf,
+  staffLeads,
   staffRoleFreshness,
 } from './logic.js';
 import {
@@ -77,7 +78,7 @@ describe('freshness', () => {
     expect(f.label).toBe('Needs review · Updated Jul 2026');
   });
 
-  it('stale: Women in Tech, updated Sep 2025', () => {
+  it('stale: Women in Technology, updated Sep 2025', () => {
     const wit = groups.find((g) => g.group_id === 'women-in-tech');
     expect(groupFreshness(wit, DEMO_TODAY)).toEqual({
       state: 'stale',
@@ -103,11 +104,14 @@ describe('freshness', () => {
     expect(freshness({ lastUpdated: '2026-11-12' }, '2027-01-15').state).toBe('stale');
   });
 
-  it('staff roles: MIS 200 fresh, MIS 330 stale (Jan 2025), MIS 340 pending', () => {
+  it('staff roles: MIS 200 fresh, MIS 330 stale (Jan 2025), MIS 321/405/430 pending', () => {
     const byId = Object.fromEntries(staffRoles.map((r) => [r.staff_role_id, staffRoleFreshness(r, DEMO_TODAY)]));
     expect(byId['mis-200-ta'].label).toBe('Updated Nov 2026');
+    expect(byId['mis-221-ta'].label).toBe('Updated Sep 2026');
     expect(byId['mis-330-staff'].label).toBe('Needs review · Updated Jan 2025');
-    expect(byId['mis-340-staff'].state).toBe('pending');
+    expect(byId['mis-321-staff'].state).toBe('pending');
+    expect(byId['mis-405-staff'].state).toBe('pending');
+    expect(byId['mis-430-staff'].state).toBe('pending');
   });
 });
 
@@ -143,8 +147,10 @@ describe('formatting', () => {
 
 describe('officersFor and seed integrity', () => {
   it('lists the primary contact first even when the roster lists them later', () => {
-    const wit = officersFor('women-in-tech', groupRoster, people);
-    expect(wit[0].person.name).toBe('Rachel Collins');
+    // Reverse the Women in Technology roster so the President is listed last.
+    const reversed = groupRoster.filter((r) => r.group_id === 'women-in-tech').reverse();
+    const wit = officersFor('women-in-tech', reversed, people);
+    expect(wit[0].person.name).toBe('Diya Patel');
     expect(wit[0].is_primary_contact).toBe(true);
   });
 
@@ -161,16 +167,43 @@ describe('officersFor and seed integrity', () => {
     expect(result.map((o) => o.person.name)).toEqual(['Kept']);
   });
 
-  it('has six groups and exactly one primary contact for every group with officers', () => {
-    expect(groups).toHaveLength(6);
+  it('has five groups and exactly one primary contact for every group with officers', () => {
+    expect(groups).toHaveLength(5);
     for (const g of groups) {
       const officers = officersFor(g.group_id, groupRoster, people);
       if (officers.length) expect(officers.filter((o) => o.is_primary_contact), g.name).toHaveLength(1);
     }
   });
 
-  it('has four staff roles', () => {
-    expect(staffRoles).toHaveLength(4);
+  it('has six staff roles', () => {
+    expect(staffRoles.map((r) => r.course_id)).toEqual(['mis-200', 'mis-221', 'mis-330', 'mis-321', 'mis-405', 'mis-430']);
+  });
+
+  it('every staff lead is a known person', () => {
+    const ids = new Set(people.map((p) => p.person_id));
+    for (const r of staffRoles) for (const id of r.lead_person_ids) expect(ids.has(id), `${r.staff_role_id} ${id}`).toBe(true);
+  });
+});
+
+describe('staffLeads', () => {
+  const role = (id) => staffRoles.find((r) => r.staff_role_id === id);
+  const names = (id, ppl = people) => staffLeads(role(id), ppl).map((p) => p.name);
+
+  it('lists lead TAs in order; MIS 405 has none', () => {
+    expect(names('mis-200-ta')).toEqual(['Liam Smith', 'Caroline Randall']);
+    expect(names('mis-221-ta')).toEqual(['Jessica Weaver']);
+    expect(names('mis-321-staff')).toEqual(['Molly Waldron']);
+    expect(names('mis-330-staff')).toEqual(['Colin Bruyns']);
+    expect(names('mis-430-staff')).toEqual(['Jykia Miller', 'Emily Garcia', 'James Nguyen']);
+    expect(names('mis-405-staff')).toEqual([]);
+    for (const r of staffRoles) if (r.lead_person_ids.length) expect(r.lead_title).toBe('Lead TA');
+  });
+
+  it('skips people who requested removal and accepts a Map', () => {
+    const ppl = people.map((p) => (p.person_id === 'p-lsmith' ? { ...p, removal_requested: true } : p));
+    expect(names('mis-200-ta', ppl)).toEqual(['Caroline Randall']);
+    expect(names('mis-200-ta', new Map(people.map((p) => [p.person_id, p])))).toEqual(['Liam Smith', 'Caroline Randall']);
+    expect(staffLeads({}, people)).toEqual([]);
   });
 });
 
@@ -296,12 +329,31 @@ describe('diffs', () => {
   it('officerDiff: sample post against the AIMS roster', () => {
     const current = officersFor('aims', groupRoster, people);
     const { added, removed, changed, unchanged } = officerDiff(current, parseRoster(SAMPLE_OFFICER_POST).rows);
-    expect(added.map((o) => o.name)).toEqual(['Devin Cole', 'Lena Park', 'Tess Nguyen']);
-    expect(removed.map((o) => o.name)).toEqual(['Daniel Kim']);
-    expect(changed.map((c) => [c.after.name, c.fields])).toEqual([
-      ['Aaliyah Brooks', ['exec_title', 'is_primary_contact']],
-      ['Omar Carter', ['exec_title']],
-    ]);
+    // The sample post names none of the real AIMS officers, so every sample
+    // officer is Added and every current officer is Removed.
+    expect(added.map((o) => o.name)).toEqual(['Aaliyah Brooks', 'Devin Cole', 'Lena Park', 'Omar Carter', 'Tess Nguyen']);
+    expect(removed.map((o) => o.name)).toEqual(['Jadyn Watkins', 'Dorsa Taheri', 'Hannah Dillon', 'Taylor Muraski', 'Jeff Lucas']);
+    expect(changed).toEqual([]);
     expect(unchanged).toEqual([]);
+  });
+
+  it('officerDiff: a changed title and primary flag on a matched officer', () => {
+    const current = officersFor('aims', groupRoster, people);
+    const proposed = current.map((o) => ({
+      name: o.person.name,
+      exec_title: o.exec_title,
+      ua_email: o.person.ua_email,
+      is_primary_contact: o.is_primary_contact,
+    }));
+    proposed[0] = { ...proposed[0], is_primary_contact: false };
+    proposed[1] = { ...proposed[1], exec_title: 'President', is_primary_contact: true };
+    const { added, removed, changed, unchanged } = officerDiff(current, proposed);
+    expect(added).toEqual([]);
+    expect(removed).toEqual([]);
+    expect(changed.map((c) => [c.after.name, c.fields])).toEqual([
+      ['Jadyn Watkins', ['is_primary_contact']],
+      ['Dorsa Taheri', ['exec_title', 'is_primary_contact']],
+    ]);
+    expect(unchanged).toHaveLength(3);
   });
 });

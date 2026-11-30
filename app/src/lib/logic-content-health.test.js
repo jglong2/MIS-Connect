@@ -13,6 +13,7 @@ import {
   publishStaffChange,
   refreshDueDate,
   refreshRequestState,
+  refreshSnapshot,
 } from './logic.js';
 import { createSeed, DEMO_TODAY } from '../data/seed.js';
 
@@ -60,20 +61,31 @@ describe('contentHealth (seed, demo today 2026-11-25)', () => {
   const health = contentHealth(live(), live().refreshRequests, DEMO_TODAY);
 
   it('lists every group and staff role with correct counts and summary', () => {
-    expect(health.rows).toHaveLength(10);
-    expect(health.counts).toMatchObject({ fresh: 5, stale: 3, pending: 2, staleGroups: 2, staleStaff: 1, pendingGroups: 1, pendingStaff: 1 });
-    expect(health.summary).toBe('2 groups and 1 staff role need review. 1 group and 1 staff role are info pending.');
+    expect(health.rows).toHaveLength(11);
+    expect(health.counts).toMatchObject({ fresh: 4, stale: 3, pending: 4, staleGroups: 2, staleStaff: 1, pendingGroups: 1, pendingStaff: 3 });
+    expect(health.summary).toBe('2 groups and 1 staff role need review. 1 group and 3 staff roles are info pending.');
     expect(health.allFresh).toBe(false);
   });
 
-  it('primary contact for groups, lead for staff roles, none for an Info pending group with no officers', () => {
-    expect(row(health, 'group:women-in-tech').contact).toMatchObject({ name: 'Rachel Collins', ua_email: 'rcollins8@crimson.ua.edu' });
-    expect(row(health, 'staff:mis-340-staff').contact).toMatchObject({ name: 'Nicole Price', ua_email: 'nprice@ua.edu' });
-    expect(row(health, 'staff:mis-340-staff').name).toBe('MIS 340 Student Staff');
-    expect(row(health, 'group:colorstack').contact).toBeNull();
+  it('primary contact for groups, first lead TA for staff roles, none for a staff role with no lead', () => {
+    expect(row(health, 'group:women-in-tech').contact).toMatchObject({ name: 'Diya Patel', ua_email: 'djpatel3@crimson.ua.edu' });
+    expect(row(health, 'group:colorstack').contact).toMatchObject({ name: 'Jaimee Douglas', ua_email: 'jodouglas@crimson.ua.edu' });
+    const mis430 = row(health, 'staff:mis-430-staff');
+    expect(mis430.name).toBe('MIS 430 Student Staff');
+    expect(mis430.contact).toMatchObject({ name: 'Jykia Miller', ua_email: 'jdmiller16@crimson.ua.edu', title: 'Lead TA' });
+    expect(mis430.leads.map((p) => p.name)).toEqual(['Jykia Miller', 'Emily Garcia', 'James Nguyen']);
+    expect(row(health, 'staff:mis-405-staff').contact).toBeNull();
+    expect(row(health, 'staff:mis-405-staff').leads).toEqual([]);
   });
 
-  it('seeded requests: Women in Tech Overdue (selectable), MIS 330 at 2 of 2 (not selectable)', () => {
+  it('a lead TA who requested removal is skipped; the next lead becomes the contact', () => {
+    const data = live();
+    data.people = data.people.map((p) => (p.person_id === 'p-lsmith' ? { ...p, removal_requested: true } : p));
+    const h = contentHealth(data, [], DEMO_TODAY);
+    expect(row(h, 'staff:mis-200-ta').contact).toMatchObject({ name: 'Caroline Randall', ua_email: 'crandall2@crimson.ua.edu' });
+  });
+
+  it('seeded requests: Women in Technology Overdue (selectable), MIS 330 at 2 of 2 (not selectable)', () => {
     const wit = row(health, 'group:women-in-tech');
     expect(wit.status.label).toBe('Overdue');
     expect(wit.selectable).toBe(true);
@@ -84,7 +96,14 @@ describe('contentHealth (seed, demo today 2026-11-25)', () => {
 
   it('stale and pending rows without requests are selectable; fresh rows are not', () => {
     const selectable = health.rows.filter((r) => r.selectable).map((r) => r.key);
-    expect(selectable).toEqual(['group:aims', 'group:women-in-tech', 'group:colorstack', 'staff:mis-340-staff']);
+    expect(selectable).toEqual([
+      'group:aims',
+      'group:women-in-tech',
+      'group:colorstack',
+      'staff:mis-321-staff',
+      'staff:mis-405-staff',
+      'staff:mis-430-staff',
+    ]);
   });
 
   it('every seeded refresh request email ends in ua.edu', () => {
@@ -109,25 +128,39 @@ describe('draftRefreshMessage', () => {
 
   it('prefills a group draft with what is on file and the due date', () => {
     const msg = draftRefreshMessage(row(health, 'group:aims'), due, { today: DEMO_TODAY, signer: 'Dana Ellis' });
-    expect(msg).toMatch(/^Hi Daniel,/);
+    expect(msg).toMatch(/^Hi Jadyn,/);
     expect(msg).toContain('Fall 2026 refresh of AIMS\'s page');
-    expect(msg).toContain('meets Every Wednesday · 5:30 PM · Alston 10');
-    expect(msg).toContain('officers Daniel Kim (President), Aaliyah Brooks (Vice President), Omar Carter (Events Chair)');
+    expect(msg).toContain('meets Tuesdays · 6:30 PM · Fall and Spring semesters');
+    expect(msg).toContain(
+      'officers Jadyn Watkins (President), Dorsa Taheri (Vice President), Hannah Dillon (Treasurer), Taylor Muraski (Secretary), Jeff Lucas (Advisor, MIS Undergraduate Coordinator)',
+    );
     expect(msg).toContain('by Dec 9, 2026');
     expect(msg).toMatch(/Dana Ellis$/);
   });
 
-  it('asks a pending group with no officers for its details', () => {
+  it('asks a pending group for its details, greeting its primary contact', () => {
     const msg = draftRefreshMessage(row(health, 'group:colorstack'), due, { today: DEMO_TODAY });
-    expect(msg).toMatch(/^Hi ColorStack officers,/);
+    expect(msg).toMatch(/^Hi Jaimee,/);
     expect(msg).toContain("We don't have any details for ColorStack yet.");
+  });
+
+  it('greets a group with no contact on file as its officers', () => {
+    const msg = draftRefreshMessage({ ...row(health, 'group:colorstack'), contact: null }, due, { today: DEMO_TODAY });
+    expect(msg).toMatch(/^Hi ColorStack officers,/);
+  });
+
+  it('asks a pending staff role with no lead for its details', () => {
+    const msg = draftRefreshMessage(row(health, 'staff:mis-405-staff'), due, { today: DEMO_TODAY });
+    expect(msg).toMatch(/^Hi MIS 405 Student Staff officers,/);
+    expect(msg).toContain("We don't have details for MIS 405 Student Staff yet.");
   });
 
   it('follows up on an overdue request and uses the staff lead for staff roles', () => {
     expect(draftRefreshMessage(row(health, 'group:women-in-tech'), due, { today: DEMO_TODAY })).toContain(
       'Following up on my note from Nov 6, 2026',
     );
-    expect(draftRefreshMessage(row(health, 'staff:mis-340-staff'), due, { today: DEMO_TODAY })).toMatch(/^Hi Nicole,/);
+    expect(draftRefreshMessage(row(health, 'staff:mis-430-staff'), due, { today: DEMO_TODAY })).toMatch(/^Hi Jykia,/);
+    expect(draftRefreshMessage(row(health, 'staff:mis-330-staff'), due, { today: DEMO_TODAY })).toMatch(/^Hi Colin,/);
   });
 
   it('is deterministic', () => {
@@ -150,9 +183,9 @@ describe('applyRefreshSends and closeRefreshedRequests', () => {
 
   it('creates a Sent request due in 14 days, or a follow-up on an open one, never beyond 2', () => {
     const seed = live().refreshRequests;
-    const next = applyRefreshSends(seed, [item('group', 'aims', 'DKIM14@crimson.ua.edu'), item('group', 'women-in-tech'), item('staff', 'mis-330-staff')], DEMO_TODAY, idFor);
+    const next = applyRefreshSends(seed, [item('group', 'aims', 'JSWatkins4@crimson.ua.edu'), item('group', 'women-in-tech'), item('staff', 'mis-330-staff')], DEMO_TODAY, idFor);
     const aims = next.find((r) => r.entry_id === 'aims');
-    expect(aims).toMatchObject({ status: 'Sent', due_date: '2026-12-09', follow_up_count: 0, sent_at: DEMO_TODAY, semester: 'Fall 2026', recipient_email: 'dkim14@crimson.ua.edu' });
+    expect(aims).toMatchObject({ status: 'Sent', due_date: '2026-12-09', follow_up_count: 0, sent_at: DEMO_TODAY, semester: 'Fall 2026', recipient_email: 'jswatkins4@crimson.ua.edu' });
     const wit = next.filter((r) => r.entry_id === 'women-in-tech');
     expect(wit).toHaveLength(1);
     expect(wit[0]).toMatchObject({ follow_up_count: 2, due_date: '2026-12-09' });
@@ -192,11 +225,14 @@ describe('seeded refresh requests', () => {
       });
       expect(r.ai_draft_message, r.request_id).toBe(msg);
       expect(addDays(r.sent_at, 14)).toBe(r.due_date);
+      expect(r.recipient_name, r.request_id).toBe(base.contact.name);
+      expect(r.recipient_email, r.request_id).toBe(base.contact.ua_email);
+      expect(r.prefilled_snapshot, r.request_id).toEqual(refreshSnapshot(base));
     }
   });
 
   it('a follow-up records the send it follows up on', () => {
-    const item = { entry_type: 'group', entry_id: 'women-in-tech', recipient_email: 'rcollins8@crimson.ua.edu', message: 'Hi' };
+    const item = { entry_type: 'group', entry_id: 'women-in-tech', recipient_email: 'djpatel3@crimson.ua.edu', message: 'Hi' };
     const next = applyRefreshSends(live().refreshRequests, [item], DEMO_TODAY, () => 'x');
     expect(next.find((r) => r.entry_id === 'women-in-tech')).toMatchObject({ previous_sent_at: '2026-11-06', sent_at: DEMO_TODAY });
   });

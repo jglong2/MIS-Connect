@@ -18,12 +18,12 @@ describe('Hub home and overview', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Get Involved' })).toBeInTheDocument();
     const expected = {
       AIMS: 'AIMS, Needs review · Updated Mar 2026',
-      'Cybersecurity Club': 'Cybersecurity Club, Updated Nov 2026',
-      'Women in Tech': 'Women in Tech, Needs review · Updated Sep 2025',
+      'Women in Technology': 'Women in Technology, Needs review · Updated Sep 2025',
       CMISS: 'CMISS, Updated Oct 2026',
       'MIS Ambassadors': 'MIS Ambassadors, Updated Nov 2026',
       ColorStack: 'ColorStack, Info pending',
     };
+    expect(screen.getAllByRole('link', { name: /^(AIMS|Women in Technology|CMISS|MIS Ambassadors|ColorStack), / })).toHaveLength(5);
     for (const [name, label] of Object.entries(expected)) {
       const link = screen.getByRole('link', { name: label });
       expect(link.getAttribute('href')).toMatch(/^#\/groups\//);
@@ -35,14 +35,18 @@ describe('Hub home and overview', () => {
     }
   });
 
-  it('lists four student staff roles with freshness pills', () => {
+  it('lists six student staff roles with freshness pills', () => {
     renderAt('#/get-involved');
+    expect(screen.getByText(/MIS 221 is a prerequisite for all major courses\./)).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'MIS 200 · Intro to MIS, Teaching Assistant, Updated Nov 2026' }),
     ).toHaveAttribute('href', '#/staff/mis-200-ta');
+    expect(screen.getByRole('link', { name: /MIS 221.*Updated Sep 2026/ })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /MIS 330.*Needs review · Updated Jan 2025/ })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /MIS 340.*Info pending/ })).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: /^MIS \d{3}/ })).toHaveLength(4);
+    for (const code of ['321', '405', '430']) {
+      expect(screen.getByRole('link', { name: new RegExp(`MIS ${code}.*Info pending`) })).toBeInTheDocument();
+    }
+    expect(screen.getAllByRole('link', { name: /^MIS \d{3}/ })).toHaveLength(6);
   });
 
   it('navigating after mount renders the new page and focuses its title', () => {

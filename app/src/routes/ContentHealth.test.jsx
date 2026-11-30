@@ -13,6 +13,25 @@ const healthRow = (name) => within(table()).getByRole('rowheader', { name }).clo
 const draftButton = () => screen.getByRole('button', { name: 'Draft refresh requests' });
 const draftCard = (name) => screen.getByRole('heading', { level: 2, name: new RegExp(`^${name} →`) }).closest('li');
 
+// Rows checked by default (stale or pending, no request at the follow-up limit),
+// in table order, and their draft card headings (entry → contact).
+const SELECTED = [
+  'AIMS',
+  'Women in Technology',
+  'ColorStack',
+  'MIS 321 Student Staff',
+  'MIS 405 Student Staff',
+  'MIS 430 Student Staff',
+];
+const ALL_CARDS = [
+  'AIMS → Jadyn Watkins',
+  'Women in Technology → Diya Patel',
+  'ColorStack → Jaimee Douglas',
+  'MIS 321 Student Staff → Molly Waldron',
+  'MIS 405 Student Staff → no contact on file',
+  'MIS 430 Student Staff → Jykia Miller',
+];
+
 const cadenceSub = {
   submission_id: 'us-aims',
   group_id: 'aims',
@@ -59,31 +78,37 @@ describe('Manage → Content Health (CAP-9)', () => {
   it('summary tiles and line count up to date, needs review, and info pending entries', () => {
     renderAt('#/manage', { role: 'coordinator' });
     expect(
-      screen.getByText('2 groups and 1 staff role need review. 1 group and 1 staff role are info pending.'),
+      screen.getByText('2 groups and 1 staff role need review. 1 group and 3 staff roles are info pending.'),
     ).toBeInTheDocument();
     const tiles = within(screen.getByRole('list', { name: 'Summary' })).getAllByRole('listitem');
-    expect(tiles.map((t) => t.textContent)).toEqual(['Up to date5', 'Needs review3', 'Info pending2']);
+    expect(tiles.map((t) => t.textContent)).toEqual(['Up to date4', 'Needs review3', 'Info pending4']);
     // Every group and staff role, each with a freshness pill as text.
-    expect(within(table()).getAllByRole('row')).toHaveLength(11);
+    expect(within(table()).getAllByRole('row')).toHaveLength(12);
     expect(within(healthRow('AIMS')).getByText('Needs review · Updated Mar 2026')).toHaveClass('pill-stale');
     expect(within(healthRow('ColorStack')).getByText('Info pending')).toHaveClass('pill-pending');
-    expect(within(healthRow('ColorStack')).getByText('No contact on file')).toBeInTheDocument();
-    expect(within(healthRow('MIS 330 Student Staff')).getByText('Dr. Beth Harper')).toBeInTheDocument();
+    expect(within(healthRow('ColorStack')).getByText('Jaimee Douglas')).toBeInTheDocument();
+    expect(within(healthRow('MIS 405 Student Staff')).getByText('No contact on file')).toBeInTheDocument();
+    // A staff role's contact is its first lead TA.
+    expect(within(healthRow('MIS 330 Student Staff')).getByText('Colin Bruyns')).toBeInTheDocument();
+    expect(within(healthRow('MIS 430 Student Staff')).getByText('Jykia Miller')).toBeInTheDocument();
   });
 
   it('stale and pending rows start checked; fresh rows have no checkbox', () => {
     renderAt('#/manage', { role: 'coordinator' });
-    expect(within(healthRow('Cybersecurity Club')).queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(within(healthRow('MIS Ambassadors')).queryByRole('checkbox')).not.toBeInTheDocument();
     expect(within(healthRow('AIMS')).getByRole('checkbox', { name: 'Send a refresh request to AIMS' })).toBeChecked();
     expect(within(healthRow('ColorStack')).getByRole('checkbox')).toBeChecked();
-    expect(within(healthRow('MIS 340 Student Staff')).getByRole('checkbox')).toBeChecked();
+    for (const name of ['MIS 321 Student Staff', 'MIS 405 Student Staff', 'MIS 430 Student Staff']) {
+      expect(within(healthRow(name)).getByRole('checkbox'), name).toBeChecked();
+    }
+    expect(within(healthRow('MIS 200 Teaching Assistant')).queryByRole('checkbox')).not.toBeInTheDocument();
   });
 
-  it('Overdue: seeded Women in Tech row is selectable for a follow-up', () => {
+  it('Overdue: seeded Women in Technology row is selectable for a follow-up', () => {
     renderAt('#/manage', { role: 'coordinator' });
-    const row = healthRow('Women in Tech');
+    const row = healthRow('Women in Technology');
     expect(within(row).getByText('Overdue')).toHaveClass('pill-stale');
-    const cb = within(row).getByRole('checkbox', { name: 'Send a follow-up to Women in Tech' });
+    const cb = within(row).getByRole('checkbox', { name: 'Send a follow-up to Women in Technology' });
     expect(cb).toBeEnabled();
     expect(cb).toBeChecked();
   });
@@ -110,7 +135,9 @@ describe('Manage → Content Health (CAP-9)', () => {
           },
           staffRoles: {
             'mis-330-staff': { last_updated: now },
-            'mis-340-staff': { selection_process: ['Ask the instructor.'], last_updated: now },
+            'mis-321-staff': { selection_process: ['Ask the lead TA.'], last_updated: now },
+            'mis-405-staff': { selection_process: ['Ask the instructor.'], last_updated: now },
+            'mis-430-staff': { selection_process: ['Ask the lead TAs.'], last_updated: now },
           },
         },
       },
@@ -118,7 +145,7 @@ describe('Manage → Content Health (CAP-9)', () => {
     expect(screen.getByText('Every group is up to date this semester.')).toBeInTheDocument();
     expect(draftButton()).toBeDisabled();
     expect(within(table()).queryAllByRole('checkbox')).toHaveLength(0);
-    expect(within(screen.getByRole('list', { name: 'Summary' })).getAllByRole('listitem')[0]).toHaveTextContent('Up to date10');
+    expect(within(screen.getByRole('list', { name: 'Summary' })).getAllByRole('listitem')[0]).toHaveTextContent('Up to date11');
   });
 
   it('nothing checked disables Draft refresh requests', async () => {
@@ -138,44 +165,43 @@ describe('Flow 5: semester refresh end to end', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Refresh requests' })).toBeInTheDocument();
     const cards = screen.getAllByRole('heading', { level: 2 });
-    expect(cards.map((h) => h.textContent)).toEqual([
-      'AIMS → Daniel Kim',
-      'Women in Tech → Rachel Collins',
-      'ColorStack → no contact on file',
-      'MIS 340 Student Staff → Nicole Price',
-    ]);
-    expect(screen.getAllByText('Drafted by AI · edit before sending')).toHaveLength(4);
+    expect(cards.map((h) => h.textContent)).toEqual(ALL_CARDS);
+    expect(screen.getAllByText('Drafted by AI · edit before sending')).toHaveLength(6);
 
-    // To = primary contact (group) or lead (staff role); message prefilled.
+    // To = primary contact (group) or first lead TA (staff role); message prefilled.
     const aims = draftCard('AIMS');
-    expect(within(aims).getByLabelText('To, AIMS')).toHaveValue('dkim14@crimson.ua.edu');
+    expect(within(aims).getByLabelText('To, AIMS')).toHaveValue('jswatkins4@crimson.ua.edu');
     const aimsMsg = within(aims).getByLabelText('Message, AIMS');
-    expect(aimsMsg.value).toContain('Every Wednesday · 5:30 PM · Alston 10');
+    expect(aimsMsg.value).toContain('Tuesdays · 6:30 PM · Fall and Spring semesters');
     expect(aimsMsg.value).toContain('by Dec 9, 2026');
-    expect(within(draftCard('MIS 340 Student Staff')).getByLabelText('To, MIS 340 Student Staff')).toHaveValue('nprice@ua.edu');
-    expect(within(draftCard('Women in Tech')).getByText(/Follow-up 2 of 2/)).toBeInTheDocument();
+    expect(within(draftCard('ColorStack')).getByLabelText('To, ColorStack')).toHaveValue('jodouglas@crimson.ua.edu');
+    expect(within(draftCard('MIS 321 Student Staff')).getByLabelText('To, MIS 321 Student Staff')).toHaveValue('mwaldron@crimson.ua.edu');
+    expect(within(draftCard('MIS 430 Student Staff')).getByLabelText('To, MIS 430 Student Staff')).toHaveValue('jdmiller16@crimson.ua.edu');
+    expect(within(draftCard('Women in Technology')).getByText(/Follow-up 2 of 2/)).toBeInTheDocument();
     // No contact: empty To.
-    const colorstack = draftCard('ColorStack');
-    expect(within(colorstack).getByLabelText('To, ColorStack')).toHaveValue('');
+    const mis405 = draftCard('MIS 405 Student Staff');
+    expect(within(mis405).getByLabelText('To, MIS 405 Student Staff')).toHaveValue('');
 
-    // Edit one greeting; uncheck the staff role.
+    // Edit one greeting; uncheck ColorStack and two staff roles.
     await user.clear(aimsMsg);
-    await user.type(aimsMsg, 'Hello Daniel, please confirm the AIMS page by Dec 9.');
-    await user.click(within(draftCard('MIS 340 Student Staff')).getByRole('checkbox'));
+    await user.type(aimsMsg, 'Hello Jadyn, please confirm the AIMS page by Dec 9.');
+    for (const name of ['ColorStack', 'MIS 321 Student Staff', 'MIS 430 Student Staff']) {
+      await user.click(within(draftCard(name)).getByRole('checkbox'));
+    }
     const send = screen.getByRole('button', { name: 'Send 3 requests' });
 
     // The empty To blocks the send, with the error on that card.
     await user.click(send);
-    const to = within(colorstack).getByLabelText('To, ColorStack');
-    expect(within(colorstack).getByText(EMAIL_ERROR)).toBeInTheDocument();
+    const to = within(mis405).getByLabelText('To, MIS 405 Student Staff');
+    expect(within(mis405).getByText(EMAIL_ERROR)).toBeInTheDocument();
     expect(to).toHaveAttribute('aria-invalid', 'true');
     expect(to).toHaveFocus();
     expect(screen.getByRole('heading', { level: 1, name: 'Refresh requests' })).toBeInTheDocument();
     expect(savedState().refreshRequests).toHaveLength(2);
 
-    await user.type(to, 'colorstack.lead@gmail.com');
+    await user.type(to, 'mis405.lead@gmail.com');
     await user.click(send);
-    expect(within(colorstack).getByText(EMAIL_ERROR)).toBeInTheDocument();
+    expect(within(mis405).getByText(EMAIL_ERROR)).toBeInTheDocument();
     await user.clear(to);
     await user.type(to, 'tmiles@crimson.ua.edu');
     await user.click(send);
@@ -184,28 +210,41 @@ describe('Flow 5: semester refresh end to end', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Manage' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Content Health' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('status')).toHaveTextContent("Sent 3 refresh requests. They're due Dec 9, 2026.");
-    for (const name of ['AIMS', 'Women in Tech', 'ColorStack']) {
+    for (const name of ['AIMS', 'Women in Technology', 'MIS 405 Student Staff']) {
       const row = healthRow(name);
       expect(within(row).getByText(SENT), name).toHaveClass('pill-fresh');
       expect(within(row).getByRole('checkbox', { name: `${name}: ${SENT}` }), name).toBeDisabled();
     }
-    expect(within(healthRow('MIS 340 Student Staff')).queryByText(SENT)).not.toBeInTheDocument();
-    expect(within(healthRow('MIS 340 Student Staff')).getByRole('checkbox')).toBeChecked();
+    for (const name of ['ColorStack', 'MIS 321 Student Staff', 'MIS 430 Student Staff']) {
+      expect(within(healthRow(name)).queryByText(SENT), name).not.toBeInTheDocument();
+      expect(within(healthRow(name)).getByRole('checkbox'), name).toBeChecked();
+    }
 
     // REFRESH_REQUEST records in session storage.
     const saved = savedState().refreshRequests;
     expect(saved.find((r) => r.entry_id === 'aims')).toMatchObject({
       entry_type: 'group',
-      recipient_email: 'dkim14@crimson.ua.edu',
-      ai_draft_message: 'Hello Daniel, please confirm the AIMS page by Dec 9.',
+      recipient_name: 'Jadyn Watkins',
+      recipient_email: 'jswatkins4@crimson.ua.edu',
+      ai_draft_message: 'Hello Jadyn, please confirm the AIMS page by Dec 9.',
       due_date: '2026-12-09',
       follow_up_count: 0,
       status: 'Sent',
       semester: 'Fall 2026',
     });
-    expect(saved.find((r) => r.entry_id === 'aims').prefilled_snapshot.meeting_cadence).toBe('Every Wednesday · 5:30 PM · Alston 10');
-    expect(saved.find((r) => r.entry_id === 'women-in-tech')).toMatchObject({ follow_up_count: 2, due_date: '2026-12-09' });
-    expect(saved.find((r) => r.entry_id === 'colorstack').recipient_email).toBe('tmiles@crimson.ua.edu');
+    expect(saved.find((r) => r.entry_id === 'aims').prefilled_snapshot.meeting_cadence).toBe(
+      'Tuesdays · 6:30 PM · Fall and Spring semesters',
+    );
+    expect(saved.find((r) => r.entry_id === 'women-in-tech')).toMatchObject({
+      recipient_email: 'djpatel3@crimson.ua.edu',
+      follow_up_count: 2,
+      due_date: '2026-12-09',
+    });
+    expect(saved.find((r) => r.entry_id === 'mis-405-staff')).toMatchObject({
+      entry_type: 'staff',
+      recipient_email: 'tmiles@crimson.ua.edu',
+    });
+    expect(saved.find((r) => r.entry_id === 'mis-405-staff').prefilled_snapshot.leads).toEqual([]);
     for (const r of saved) expect(r.recipient_email).toMatch(/ua\.edu$/);
 
     // Persists across reload.
@@ -214,7 +253,30 @@ describe('Flow 5: semester refresh end to end', () => {
     window.sessionStorage.setItem(STORAGE_KEY, raw);
     renderAt('#/manage');
     expect(within(healthRow('AIMS')).getByText(SENT)).toBeInTheDocument();
-    expect(within(healthRow('ColorStack')).getByText(SENT)).toBeInTheDocument();
+    expect(within(healthRow('MIS 405 Student Staff')).getByText(SENT)).toBeInTheDocument();
+  });
+
+  it('a staff role with several lead TAs is drafted to the first lead', async () => {
+    const user = userEvent.setup();
+    renderAt('#/manage', { role: 'coordinator' });
+    await openDrafts(user);
+    const card = draftCard('MIS 430 Student Staff');
+    expect(within(card).getByLabelText('To, MIS 430 Student Staff')).toHaveValue('jdmiller16@crimson.ua.edu');
+    expect(within(card).getByLabelText('Message, MIS 430 Student Staff').value).toMatch(/^Hi Jykia,/);
+    for (const name of ['AIMS', 'Women in Technology', 'ColorStack', 'MIS 321 Student Staff', 'MIS 405 Student Staff']) {
+      await user.click(within(draftCard(name)).getByRole('checkbox'));
+    }
+    await user.click(screen.getByRole('button', { name: 'Send 1 request' }));
+    await screen.findByRole('heading', { level: 1, name: 'Manage' });
+    expect(savedState().refreshRequests.find((r) => r.entry_id === 'mis-430-staff')).toMatchObject({
+      recipient_name: 'Jykia Miller',
+      recipient_email: 'jdmiller16@crimson.ua.edu',
+    });
+    expect(savedState().refreshRequests.find((r) => r.entry_id === 'mis-430-staff').prefilled_snapshot.leads).toEqual([
+      { name: 'Jykia Miller', ua_email: 'jdmiller16@crimson.ua.edu' },
+      { name: 'Emily Garcia', ua_email: 'egarcia7@crimson.ua.edu' },
+      { name: 'James Nguyen', ua_email: 'jnguyen9@crimson.ua.edu' },
+    ]);
   });
 
   it('nothing checked: the send button is disabled and reads "Send requests"', async () => {
@@ -251,36 +313,25 @@ describe('Flow 5: semester refresh end to end', () => {
     expect(screen.getByRole('link', { name: 'Approvals' })).toHaveFocus();
     await user.tab();
     expect(draftButton()).toHaveFocus();
-    for (const name of ['AIMS', 'Women in Tech', 'ColorStack', 'MIS 340 Student Staff']) {
+    for (const name of SELECTED) {
       await user.tab();
       expect(within(healthRow(name)).getByRole('checkbox'), name).toHaveFocus();
     }
-    await user.keyboard('{Shift>}{Tab}{Tab}{Tab}{Tab}{/Shift}');
+    await user.keyboard('{Shift>}{Tab}{Tab}{Tab}{Tab}{Tab}{Tab}{/Shift}');
     expect(draftButton()).toHaveFocus();
     await user.keyboard('{Enter}');
     const title = await screen.findByRole('heading', { level: 1, name: 'Refresh requests' });
     act(() => title.focus());
     const order = [];
-    for (let i = 0; i < 14; i += 1) {
+    for (let i = 0; i < 20; i += 1) {
       await user.tab();
       const el = document.activeElement;
       order.push(el.getAttribute('aria-label') || el.labels?.[0]?.textContent || el.textContent);
     }
     expect(order).toEqual([
-      'AIMS → Daniel Kim',
-      'To, AIMS',
-      'Message, AIMS',
-      'Women in Tech → Rachel Collins',
-      'To, Women in Tech',
-      'Message, Women in Tech',
-      'ColorStack → no contact on file',
-      'To, ColorStack',
-      'Message, ColorStack',
-      'MIS 340 Student Staff → Nicole Price',
-      'To, MIS 340 Student Staff',
-      'Message, MIS 340 Student Staff',
+      ...ALL_CARDS.flatMap((card, i) => [card, `To, ${SELECTED[i]}`, `Message, ${SELECTED[i]}`]),
       'Cancel',
-      'Send 4 requests',
+      'Send 6 requests',
     ]);
   });
 });
@@ -291,7 +342,7 @@ describe('Refreshed: a publish turns the row Fresh and closes its request', () =
     renderAt('#/manage', { role: 'coordinator', session: { updateSubmissions: [cadenceSub] } });
     await user.click(draftButton());
     await screen.findByRole('heading', { level: 1, name: 'Refresh requests' });
-    for (const name of ['Women in Tech', 'ColorStack', 'MIS 340 Student Staff']) {
+    for (const name of SELECTED.filter((n) => n !== 'AIMS')) {
       await user.click(within(draftCard(name)).getByRole('checkbox'));
     }
     await user.click(screen.getByRole('button', { name: 'Send 1 request' }));
@@ -331,10 +382,10 @@ describe('Reset demo data', () => {
       role: 'coordinator',
       session: { refreshRequests: [] },
     });
-    expect(within(healthRow('Women in Tech')).queryByText('Overdue')).not.toBeInTheDocument();
+    expect(within(healthRow('Women in Technology')).queryByText('Overdue')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Viewing as:/ }));
     await user.click(screen.getByRole('button', { name: 'Reset demo data' }));
-    expect(within(healthRow('Women in Tech')).getByText('Overdue')).toBeInTheDocument();
+    expect(within(healthRow('Women in Technology')).getByText('Overdue')).toBeInTheDocument();
     expect(savedState().refreshRequests).toHaveLength(2);
   });
 });
@@ -350,7 +401,7 @@ describe('Review fixes', () => {
     const t = table();
     expect(t).toHaveAttribute('role', 'table');
     expect(within(t).getAllByRole('columnheader')).toHaveLength(5);
-    expect(within(t).getAllByRole('rowheader')).toHaveLength(10);
+    expect(within(t).getAllByRole('rowheader')).toHaveLength(11);
     expect(within(healthRow('AIMS')).getAllByRole('cell')).toHaveLength(4);
   });
 
@@ -358,7 +409,7 @@ describe('Review fixes', () => {
     const user = userEvent.setup();
     renderAt('#/manage', { role: 'coordinator' });
     await openDrafts(user);
-    for (const name of ['ColorStack', 'MIS 340 Student Staff', 'Women in Tech']) {
+    for (const name of SELECTED.filter((n) => n !== 'AIMS')) {
       await user.click(within(draftCard(name)).getByRole('checkbox'));
     }
     const send = screen.getByRole('button', { name: 'Send 1 request' });
@@ -397,26 +448,24 @@ describe('Review fixes', () => {
     await waitFor(() => expect(savedState().refreshSelection).toEqual([]));
   });
 
-  it('unchecking a Content Health row (MIS 340) keeps it off the drafts page', async () => {
+  it('unchecking a Content Health row (MIS 405) keeps it off the drafts page', async () => {
     const user = userEvent.setup();
     renderAt('#/manage', { role: 'coordinator' });
-    await user.click(within(healthRow('MIS 340 Student Staff')).getByRole('checkbox'));
+    await user.click(within(healthRow('MIS 405 Student Staff')).getByRole('checkbox'));
     await openDrafts(user);
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
-      'AIMS → Daniel Kim',
-      'Women in Tech → Rachel Collins',
-      'ColorStack → no contact on file',
-    ]);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(
+      ALL_CARDS.filter((c) => !c.startsWith('MIS 405')),
+    );
   });
 
   it('an empty message blocks Send with an error, focus, and nothing saved', async () => {
     const user = userEvent.setup();
     renderAt('#/manage', { role: 'coordinator' });
     await openDrafts(user);
-    await user.click(within(draftCard('ColorStack')).getByRole('checkbox'));
+    await user.click(within(draftCard('MIS 405 Student Staff')).getByRole('checkbox'));
     const msg = within(draftCard('AIMS')).getByLabelText('Message, AIMS');
     await user.clear(msg);
-    await user.click(screen.getByRole('button', { name: 'Send 3 requests' }));
+    await user.click(screen.getByRole('button', { name: 'Send 5 requests' }));
     expect(within(draftCard('AIMS')).getByText('Add a message before sending.')).toBeInTheDocument();
     expect(msg).toHaveAttribute('aria-invalid', 'true');
     expect(msg).toHaveFocus();
@@ -428,12 +477,12 @@ describe('Review fixes', () => {
     const user = userEvent.setup();
     renderAt('#/manage', { role: 'coordinator' });
     await openDrafts(user);
-    await user.click(screen.getByRole('button', { name: 'Send 4 requests' }));
-    const colorstack = draftCard('ColorStack');
-    const to = within(colorstack).getByLabelText('To, ColorStack');
+    await user.click(screen.getByRole('button', { name: 'Send 6 requests' }));
+    const mis405 = draftCard('MIS 405 Student Staff');
+    const to = within(mis405).getByLabelText('To, MIS 405 Student Staff');
     expect(to).toHaveAttribute('aria-invalid', 'true');
-    await user.click(within(colorstack).getByRole('checkbox'));
-    expect(within(colorstack).queryByText(EMAIL_ERROR)).not.toBeInTheDocument();
+    await user.click(within(mis405).getByRole('checkbox'));
+    expect(within(mis405).queryByText(EMAIL_ERROR)).not.toBeInTheDocument();
     expect(to).not.toHaveAttribute('aria-invalid');
   });
 
@@ -443,9 +492,9 @@ describe('Review fixes', () => {
     renderAt('#/manage', { role: 'coordinator', session: { refreshRequests: [] } });
     await openDrafts(user);
     const card = draftCard('MIS 330 Student Staff');
-    expect(within(card).getByLabelText('To, MIS 330 Student Staff')).toHaveValue('bharper@ua.edu');
+    expect(within(card).getByLabelText('To, MIS 330 Student Staff')).toHaveValue('cwbruyns@crimson.ua.edu');
     const msg = within(card).getByLabelText('Message, MIS 330 Student Staff').value;
-    expect(msg).toMatch(/^Hi Dr\. Harper,/);
+    expect(msg).toMatch(/^Hi Colin,/);
     expect(msg).toContain('how students are selected: Do well in MIS 330.');
     expect(msg).toContain(
       'whether you would be considered; how to apply: Email the course instructor to say you are interested.',

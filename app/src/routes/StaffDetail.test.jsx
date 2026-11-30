@@ -12,7 +12,30 @@ describe('Staff role detail', () => {
     expect(within(selected).getAllByRole('listitem')).toHaveLength(3);
     expect(screen.getByRole('heading', { name: 'How to show interest' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Open the interest form/ })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'cmorales@ua.edu' })).toHaveAttribute('href', 'mailto:cmorales@ua.edu');
+    const leads = screen.getByRole('heading', { name: 'Lead TAs' }).closest('section');
+    expect(within(leads).getAllByRole('listitem').map((li) => li.querySelector('.lead-name').textContent)).toEqual([
+      'Liam Smith',
+      'Caroline Randall',
+    ]);
+    expect(within(leads).getByRole('link', { name: 'lsmith12@crimson.ua.edu' })).toHaveAttribute(
+      'href',
+      'mailto:lsmith12@crimson.ua.edu',
+    );
+    expect(within(leads).getByRole('link', { name: 'crandall2@crimson.ua.edu' })).toHaveAttribute(
+      'href',
+      'mailto:crandall2@crimson.ua.edu',
+    );
+  });
+
+  it('one lead shows a "Lead TA" card with their UA email', () => {
+    renderAt('#/staff/mis-221-ta');
+    expect(screen.queryByRole('heading', { name: 'Lead TAs' })).not.toBeInTheDocument();
+    const lead = screen.getByRole('heading', { name: 'Lead TA' }).closest('section');
+    expect(within(lead).getByText('Jessica Weaver')).toBeInTheDocument();
+    expect(within(lead).getByRole('link', { name: 'jweaver3@crimson.ua.edu' })).toHaveAttribute(
+      'href',
+      'mailto:jweaver3@crimson.ua.edu',
+    );
   });
 
   it('stale role warns that contacts may have changed and offers the Program Office', () => {
@@ -22,11 +45,26 @@ describe('Staff role detail', () => {
     expect(screen.getByRole('link', { name: 'misprogramoffice@ua.edu' })).toBeInTheDocument();
   });
 
-  it('pending role shows course and role only, plus the Program Office line', () => {
-    renderAt('#/staff/mis-340-staff');
+  it('pending role with no lead shows course and role only, plus the Program Office line', () => {
+    renderAt('#/staff/mis-405-staff');
+    expect(screen.getByText('Info pending')).toHaveClass('pill-pending');
+    expect(screen.getByText(/Details for this role aren't posted yet/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'misprogramoffice@ua.edu' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: "How you're selected" })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /^Lead TA/ })).not.toBeInTheDocument();
+  });
+
+  it('pending role with leads also shows the lead TA contact card', () => {
+    renderAt('#/staff/mis-430-staff');
     expect(screen.getByText('Info pending')).toHaveClass('pill-pending');
     expect(screen.getByText(/Details for this role aren't posted yet/)).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: "How you're selected" })).not.toBeInTheDocument();
+    const leads = screen.getByRole('heading', { name: 'Lead TAs' }).closest('section');
+    expect(within(leads).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual([
+      'mailto:jdmiller16@crimson.ua.edu',
+      'mailto:egarcia7@crimson.ua.edu',
+      'mailto:jnguyen9@crimson.ua.edu',
+    ]);
   });
 
   it('unknown staff role shows not found', () => {

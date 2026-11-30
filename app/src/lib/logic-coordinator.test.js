@@ -69,20 +69,20 @@ describe('Coordinator helpers (slice 3a)', () => {
   it('publishGroupChange: roster replaces officers, reuses people by email, adds new UA people', () => {
     const seed = createSeed();
     const officers = [
-      { name: 'Aaliyah Brooks', exec_title: 'President', ua_email: 'ABrooks2@crimson.ua.edu', is_primary_contact: true },
+      { name: 'Jadyn Watkins', exec_title: 'President', ua_email: 'JSWatkins4@crimson.ua.edu', is_primary_contact: true },
       { name: 'Devin Cole', exec_title: 'Vice President', ua_email: 'dcole2@crimson.ua.edu', is_primary_contact: false },
     ];
     const p = publishGroupChange(emptyPublished(), seed, 'aims', { officers }, DEMO_TODAY);
     expect(Object.keys(p.people)).toEqual(['p-dcole2']);
     expect(p.rosters.aims).toEqual([
-      { person_id: 'p-abrooks', exec_title: 'President', term_semester: 'Fall 2026', is_primary_contact: true },
+      { person_id: 'p-jwatkins', exec_title: 'President', term_semester: 'Fall 2026', is_primary_contact: true },
       { person_id: 'p-dcole2', exec_title: 'Vice President', term_semester: 'Fall 2026', is_primary_contact: false },
     ]);
     const live = applyPublished(seed, p);
     const names = officersFor('aims', live.groupRoster, live.people).map((o) => o.person.name);
-    expect(names).toEqual(['Aaliyah Brooks', 'Devin Cole']);
+    expect(names).toEqual(['Jadyn Watkins', 'Devin Cole']);
     // Other groups keep their seed roster.
-    expect(officersFor('cmiss', live.groupRoster, live.people)).toHaveLength(2);
+    expect(officersFor('cmiss', live.groupRoster, live.people)).toHaveLength(5);
     for (const person of live.people) expect(person.ua_email).toMatch(/ua\.edu$/);
   });
 
@@ -98,8 +98,8 @@ describe('Coordinator helpers (slice 3a)', () => {
   it('publishStaffChange refreshes last_updated; an Info pending role becomes Fresh', () => {
     const seed = createSeed();
     const fields = { selection_process: ['Step one.'], how_to_apply: 'Email the instructor.', interest_link: '' };
-    const p = publishStaffChange(emptyPublished(), seed, 'mis-340-staff', fields, DEMO_TODAY);
-    const role = applyPublished(seed, p).staffRoles.find((r) => r.staff_role_id === 'mis-340-staff');
+    const p = publishStaffChange(emptyPublished(), seed, 'mis-405-staff', fields, DEMO_TODAY);
+    const role = applyPublished(seed, p).staffRoles.find((r) => r.staff_role_id === 'mis-405-staff');
     expect(role.last_updated).toBe(DEMO_TODAY);
     expect(role.selection_summary).toBe('Step one.');
     expect(staffRoleFreshness(role, DEMO_TODAY).label).toBe('Updated Nov 2026');
@@ -111,13 +111,13 @@ describe('Coordinator helpers (slice 3a)', () => {
       group_id: 'aims',
       proposed_changes: {
         fields: { meeting_cadence: 'Thursdays', name: 'AIMS' },
-        roster: { officers: [{ name: 'Daniel Kim', exec_title: 'President', ua_email: 'dkim14@crimson.ua.edu', is_primary_contact: true }] },
+        roster: { officers: [{ name: 'Jadyn Watkins', exec_title: 'President', ua_email: 'jswatkins4@crimson.ua.edu', is_primary_contact: true }] },
       },
     };
     const { fields, roster } = submissionChanges(sub, seed);
     expect(fields.map((f) => f.field)).toEqual(['meeting_cadence']);
-    expect(roster.removed.map((o) => o.name)).toEqual(['Aaliyah Brooks', 'Omar Carter']);
-    expect(roster.unchanged.map((o) => o.name)).toEqual(['Daniel Kim']);
+    expect(roster.removed.map((o) => o.name)).toEqual(['Dorsa Taheri', 'Hannah Dillon', 'Taylor Muraski', 'Jeff Lucas']);
+    expect(roster.unchanged.map((o) => o.name)).toEqual(['Jadyn Watkins']);
     expect(submissionChanges({ ...sub, proposed_changes: { fields: {}, roster: null } }, seed)).toEqual({ fields: [], roster: null });
   });
 
@@ -132,11 +132,11 @@ describe('Coordinator helpers (slice 3a)', () => {
 
   it('publishing a known email under a new name updates the name officersFor shows', () => {
     const seed = createSeed();
-    const officers = [{ name: 'Danny Kim', exec_title: 'President', ua_email: 'dkim14@crimson.ua.edu', is_primary_contact: true }];
+    const officers = [{ name: 'Jay Watkins', exec_title: 'President', ua_email: 'jswatkins4@crimson.ua.edu', is_primary_contact: true }];
     const p = publishGroupChange(emptyPublished(), seed, 'aims', { officers }, DEMO_TODAY);
-    expect(Object.keys(p.people)).toEqual(['p-dkim']);
+    expect(Object.keys(p.people)).toEqual(['p-jwatkins']);
     const live = applyPublished(seed, p);
-    expect(officersFor('aims', live.groupRoster, live.people).map((o) => o.person.name)).toEqual(['Danny Kim']);
+    expect(officersFor('aims', live.groupRoster, live.people).map((o) => o.person.name)).toEqual(['Jay Watkins']);
   });
 
   it('editing steps on a role that already has a summary regenerates the summary', () => {
@@ -148,5 +148,9 @@ describe('Coordinator helpers (slice 3a)', () => {
     const same = { ...fields, selection_process: seed.staffRoles[0].selection_process };
     const kept = publishStaffChange(emptyPublished(), seed, 'mis-200-ta', same, DEMO_TODAY).staffRoles['mis-200-ta'];
     expect(kept).not.toHaveProperty('selection_summary');
+    // A staff edit never touches the lead TAs.
+    expect(p.staffRoles['mis-200-ta']).not.toHaveProperty('lead_person_ids');
+    const role = applyPublished(seed, p).staffRoles.find((r) => r.staff_role_id === 'mis-200-ta');
+    expect(role.lead_person_ids).toEqual(['p-lsmith', 'p-crandall']);
   });
 });

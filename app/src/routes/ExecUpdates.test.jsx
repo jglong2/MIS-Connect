@@ -6,7 +6,7 @@ import { STORAGE_KEY } from '../state/store.jsx';
 
 const SENT = 'Sent for approval. Students still see the current info until the Coordinator approves.';
 const PENDING_BANNER = 'Your update is waiting for Coordinator approval. Students still see the current info.';
-const LIVE_CADENCE = 'Every Wednesday · 5:30 PM · Alston 10';
+const LIVE_CADENCE = 'Tuesdays · 6:30 PM · Fall and Spring semesters';
 const NEW_CADENCE = 'Every Thursday · 6:00 PM · Alston 10';
 
 async function submitCadenceEdit(user) {
@@ -211,9 +211,9 @@ describe('Roster update (CAP-8, Exec path)', () => {
 
     expect(screen.getByRole('status')).toHaveTextContent(SENT);
     expect(screen.getByText(PENDING_BANNER)).toBeInTheDocument();
-    // Live roster is unchanged: Daniel Kim is still the primary contact.
+    // Live roster is unchanged: Jadyn Watkins is still the primary contact.
     const rows = within(screen.getByRole('table', { name: 'Officers' })).getAllByRole('row').slice(1);
-    expect(rows[0]).toHaveTextContent('Daniel Kim');
+    expect(rows[0]).toHaveTextContent('Jadyn Watkins');
     expect(rows[0]).toHaveTextContent('primary contact');
     expect(screen.queryByText('Devin Cole')).not.toBeInTheDocument();
 
@@ -225,9 +225,10 @@ describe('Roster update (CAP-8, Exec path)', () => {
     expect(sub.ai_parsed_roster[3].exec_title).toBe('Events');
     const { officers, added, removed, changed } = sub.proposed_changes.roster;
     expect(officers[3]).toMatchObject({ name: 'Omar Carter', exec_title: 'Events Chair' });
-    expect(added.map((o) => o.name)).toEqual(['Devin Cole', 'Lena Park', 'Tess Nguyen']);
-    expect(removed.map((o) => o.name)).toEqual(['Daniel Kim']);
-    expect(changed.map((c) => c.after.name)).toEqual(['Aaliyah Brooks']);
+    // The sample post shares no one with the real AIMS roster.
+    expect(added.map((o) => o.name)).toEqual(['Aaliyah Brooks', 'Devin Cole', 'Lena Park', 'Omar Carter', 'Tess Nguyen']);
+    expect(removed.map((o) => o.name)).toEqual(['Jadyn Watkins', 'Dorsa Taheri', 'Hannah Dillon', 'Taylor Muraski', 'Jeff Lucas']);
+    expect(changed).toEqual([]);
   });
 
   it('roster replaces only the officers part of an open edit submission', async () => {
@@ -281,12 +282,23 @@ describe('Roster update (CAP-8, Exec path)', () => {
   it('no changes: the live roster pasted back blocks the submit with "No changes to submit."', async () => {
     const user = userEvent.setup();
     renderAt('#/groups/aims/roster', { role: 'exec' });
-    await user.type(
-      screen.getByLabelText('Officer list'),
-      'President Daniel Kim dkim14@crimson.ua.edu{Enter}Vice President Aaliyah Brooks abrooks2@crimson.ua.edu{Enter}Events Chair Omar Carter ocarter3@crimson.ua.edu',
+    await user.click(screen.getByLabelText('Officer list'));
+    await user.paste(
+      [
+        'President Jadyn Watkins jswatkins4@crimson.ua.edu',
+        'Vice President Dorsa Taheri dtaheri@crimson.ua.edu',
+        'Treasurer Hannah Dillon hdillon@crimson.ua.edu',
+        'Secretary Taylor Muraski tlmuraski@crimson.ua.edu',
+        'Jeff Lucas jslucas@ua.edu',
+      ].join('\n'),
     );
     await user.click(screen.getByRole('button', { name: 'Read roster' }));
-    expect(screen.getByRole('heading', { name: 'Parsed officers (3)' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Parsed officers (5)' })).toBeInTheDocument();
+    // The advisor's long title is typed in by hand.
+    const title = screen.getByLabelText('Title, row 5');
+    await user.clear(title);
+    await user.click(title);
+    await user.paste('Advisor, MIS Undergraduate Coordinator');
     await user.click(screen.getByRole('button', { name: 'Submit for approval' }));
     expect(screen.getByRole('alert')).toHaveTextContent('No changes to submit.');
     expect(savedState().updateSubmissions).toEqual([]);

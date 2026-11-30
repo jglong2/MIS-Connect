@@ -8,7 +8,7 @@ The future-state model is from `Mis_Connect_Data_Model.png`, plus JOIN_REQUEST (
 |---|---|---|
 | PERSON | `ua_email`, `opt_in_date`, `removal_requested` | UA-issued contacts only. Students see each officer's own `ua_email`. |
 | AFFINITY_GROUP | `owner_id`, `description`, `who_its_for`, `meeting_cadence`, `how_to_join`, `channel_link`, `channel_access_note`, `apply_link`, `group_alias_email`, `status` (Published / Info Pending), `last_updated`, `is_stale` (derived) | Required on edit: name, description, how to join. `group_alias_email` is not used: no role-based addresses exist, so contacts are each officer's own UA email (via PERSON). |
-| STAFF_ROLE | course, lead person, `selection_process`, `how_to_apply`, `interest_link`, `last_updated` | |
+| STAFF_ROLE | course, lead persons (`lead_person_ids`, ordered; one or more Lead TAs), `selection_process`, `how_to_apply`, `interest_link`, `last_updated` | |
 | MIS_COURSE | — | |
 | JOIN_REQUEST | `request_id`, `group_id`, `student_name`, `ua_email`, `interest_note`, `submitted_at`, `status` (New / Added to channel / Declined), `reviewed_by`, `reviewed_at` | Not yet in the source diagram. Mockup submits to sample data only. Decline sets status Declined and hides the request from the inbox; the record is kept. |
 

@@ -28,7 +28,7 @@ export default function Overview() {
             Student Staff
           </h2>
           <p className="section-intro">
-            Paid TA and student staff roles that support MIS courses. Each page explains how students are chosen.
+            Paid TA and student staff roles that support MIS courses. Each page explains how students are chosen. MIS 221 is a prerequisite for all major courses.
           </p>
           <div className="grid">
             {data.staffRoles.map((r) => (

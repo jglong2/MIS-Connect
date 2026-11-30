@@ -97,6 +97,15 @@ export function officersFor(groupId, roster, people) {
     .map(({ _i, ...rest }) => rest);
 }
 
+// A staff role's lead TAs, in lead_person_ids order, skipping anyone who asked
+// to be removed. `people` is the PERSON list or a Map keyed by person_id.
+export function staffLeads(role, people) {
+  const byId = people instanceof Map ? people : new Map((people || []).map((p) => [p.person_id, p]));
+  return (role?.lead_person_ids || [])
+    .map((id) => byId.get(id))
+    .filter((p) => p && !p.removal_requested);
+}
+
 // ---------- Exec side (slice 2) ----------
 
 // Whole days from `from` to `to` ('YYYY-MM-DD'), computed in UTC so time
@@ -201,7 +210,7 @@ const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{
 
 const TITLE_WORDS = new Set([
   'president', 'pres', 'co-president', 'vice', 'vp', 'treasurer', 'secretary', 'chair', 'co-chair',
-  'chairperson', 'events', 'event', 'marketing', 'director', 'officer', 'lead', 'coordinator',
+  'chairperson', 'advisor', 'events', 'event', 'marketing', 'director', 'officer', 'lead', 'coordinator',
   'membership', 'outreach', 'social', 'media', 'public', 'relations', 'pr', 'historian', 'webmaster',
   'technology', 'tech', 'communications', 'finance', 'head', 'external', 'internal', 'corporate',
   'professional', 'development', 'mentorship', 'recruitment', 'philanthropy', 'of', 'and', '&',
@@ -586,7 +595,8 @@ export function contentHealth(data, refreshRequests, today) {
   });
   const staffRows = data.staffRoles.map((r) => {
     const course = courses.get(r.course_id);
-    const lead = people.get(r.lead_person_id);
+    const leads = staffLeads(r, people);
+    const lead = leads[0];
     return {
       key: entryKey('staff', r.staff_role_id),
       type: 'staff',
@@ -596,7 +606,9 @@ export function contentHealth(data, refreshRequests, today) {
       entry: r,
       course,
       freshness: staffRoleFreshness(r, today),
-      contact: lead && !lead.removal_requested ? { name: lead.name, ua_email: lead.ua_email, title: r.lead_title } : null,
+      leads,
+      // The first lead TA is the contact for refresh requests.
+      contact: lead ? { name: lead.name, ua_email: lead.ua_email, title: r.lead_title } : null,
     };
   });
   const rows = [...groupRows, ...staffRows].map((row) => {
@@ -649,7 +661,7 @@ export function refreshSnapshot(row) {
     selection_process: [...(e.selection_process || [])],
     how_to_apply: e.how_to_apply || '',
     interest_link: e.interest_link || '',
-    lead: row.contact ? { name: row.contact.name, ua_email: row.contact.ua_email } : null,
+    leads: (row.leads || []).map((p) => ({ name: p.name, ua_email: p.ua_email })),
     last_updated: e.last_updated || null,
   };
 }

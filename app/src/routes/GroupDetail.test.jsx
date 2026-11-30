@@ -6,12 +6,12 @@ import { STORAGE_KEY } from '../state/store.jsx';
 
 describe('Group detail', () => {
   it('shows description, who, cadence, how to join, apply link, and officers with primary first', () => {
-    renderAt('#/groups/cybersecurity-club');
-    expect(screen.getByRole('heading', { level: 1, name: 'Cybersecurity Club' })).toBeInTheDocument();
-    expect(screen.getByText('Updated Nov 2026')).toHaveClass('pill-fresh');
-    expect(screen.getByText(/Hands-on labs, CTF competitions/)).toBeInTheDocument();
+    renderAt('#/groups/cmiss');
+    expect(screen.getByRole('heading', { level: 1, name: 'CMISS' })).toBeInTheDocument();
+    expect(screen.getByText('Updated Oct 2026')).toHaveClass('pill-fresh');
+    expect(screen.getByText(/Capstone Minority Information Systems Society/)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: "Who it's for" })).toBeInTheDocument();
-    expect(screen.getByText('Every other Tuesday · 6:00 PM · Alston 30')).toBeInTheDocument();
+    expect(screen.getByText('Meeting day and time TBA')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'How to join' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Apply on MySOURCE/ })).toHaveAttribute(
       'href',
@@ -20,7 +20,7 @@ describe('Group detail', () => {
 
     const table = screen.getByRole('table', { name: 'Officers' });
     const rows = within(table).getAllByRole('row').slice(1);
-    expect(rows[0]).toHaveTextContent('Jordan Reyes');
+    expect(rows[0]).toHaveTextContent('Jykia Miller');
     expect(rows[0]).toHaveTextContent('primary contact');
     for (const link of within(table).getAllByRole('link')) {
       expect(link.getAttribute('href')).toMatch(/^mailto:.+ua\.edu$/);
@@ -51,28 +51,28 @@ describe('Group detail', () => {
 
   it('join request: submit replaces the form, saves a New request, and survives reload', async () => {
     const user = userEvent.setup();
-    renderAt('#/groups/cybersecurity-club');
+    renderAt('#/groups/cmiss');
     expect(screen.getByLabelText('Name')).toHaveAttribute('readonly');
-    expect(screen.getByLabelText('Name')).toHaveValue('Maya Thompson');
+    expect(screen.getByLabelText('Name')).toHaveValue('Griffin Long');
     expect(screen.getByLabelText('UA email')).toHaveAttribute('readonly');
-    await user.type(screen.getByLabelText(/What are you interested in/), 'Interested in CTFs, no experience yet');
+    await user.type(screen.getByLabelText(/What are you interested in/), 'Interested in mentoring, no experience yet');
     await user.click(screen.getByRole('button', { name: 'Request to join' }));
 
     expect(screen.queryByRole('button', { name: 'Request to join' })).not.toBeInTheDocument();
     expect(screen.getByText('Request sent')).toBeInTheDocument();
     expect(
       screen.getByRole('heading', {
-        name: "A Cybersecurity Club officer will add you to the group's Teams channel.",
+        name: "A CMISS officer will add you to the group's Teams channel.",
       }),
     ).toBeInTheDocument();
     expect(screen.getByText(/Most requests are answered within a week/)).toBeInTheDocument();
 
-    const [req] = savedState().joinRequests.filter((r) => r.ua_email === 'mthompson7@crimson.ua.edu');
+    const [req] = savedState().joinRequests.filter((r) => r.ua_email === 'jglong2@crimson.ua.edu');
     expect(req).toMatchObject({
-      group_id: 'cybersecurity-club',
-      student_name: 'Maya Thompson',
-      ua_email: 'mthompson7@crimson.ua.edu',
-      interest_note: 'Interested in CTFs, no experience yet',
+      group_id: 'cmiss',
+      student_name: 'Griffin Long',
+      ua_email: 'jglong2@crimson.ua.edu',
+      interest_note: 'Interested in mentoring, no experience yet',
       status: 'New',
       reviewed_by: null,
       reviewed_at: null,
@@ -84,7 +84,7 @@ describe('Group detail', () => {
     const saved = window.sessionStorage.getItem(STORAGE_KEY);
     cleanup();
     window.sessionStorage.setItem(STORAGE_KEY, saved);
-    renderAt('#/groups/cybersecurity-club');
+    renderAt('#/groups/cmiss');
     expect(screen.getByText(/You requested to join on Nov 25, 2026\./)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Request to join' })).not.toBeInTheDocument();
   });
@@ -94,7 +94,7 @@ describe('Group detail', () => {
     renderAt('#/groups/aims');
     await user.click(screen.getByRole('button', { name: 'Request to join' }));
     expect(screen.getByText('Request sent')).toBeInTheDocument();
-    const mine = savedState().joinRequests.find((r) => r.ua_email === 'mthompson7@crimson.ua.edu');
+    const mine = savedState().joinRequests.find((r) => r.ua_email === 'jglong2@crimson.ua.edu');
     expect(mine.interest_note).toBe('');
   });
 

@@ -16,6 +16,17 @@ export function renderAt(hash, { role, session } = {}) {
   );
 }
 
+// The seed has no Info pending group. This session overlay (the same
+// `published` overlay a publish writes) makes one: status Info Pending, no
+// description, how to join, or last_updated.
+export function pendingGroupSession(groupId) {
+  return {
+    published: {
+      groups: { [groupId]: { status: 'Info Pending', description: '', how_to_join: '', channel_access_note: '', apply_link: '', last_updated: null } },
+    },
+  };
+}
+
 export function savedState() {
   return JSON.parse(window.sessionStorage.getItem(STORAGE_KEY));
 }

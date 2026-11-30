@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { act, screen, within } from '@testing-library/react';
-import { renderAt } from './test-utils.jsx';
+import { pendingGroupSession, renderAt } from './test-utils.jsx';
 import { parseRoute } from '../App.jsx';
 
 describe('Hub home and overview', () => {
@@ -21,7 +21,7 @@ describe('Hub home and overview', () => {
       'Women in Technology': 'Women in Technology, Needs review · Updated Sep 2025',
       CMISS: 'CMISS, Updated Oct 2026',
       'MIS Ambassadors': 'MIS Ambassadors, Updated Nov 2026',
-      ColorStack: 'ColorStack, Info pending',
+      ColorStack: 'ColorStack, Updated Nov 2026',
     };
     expect(screen.getAllByRole('link', { name: /^(AIMS|Women in Technology|CMISS|MIS Ambassadors|ColorStack), / })).toHaveLength(5);
     for (const [name, label] of Object.entries(expected)) {
@@ -33,6 +33,13 @@ describe('Hub home and overview', () => {
       expect(link.querySelectorAll('.pill-category')).toHaveLength(1);
       expect(link.querySelector('.who').textContent.length).toBeGreaterThan(0);
     }
+  });
+
+  it('an Info pending group card says Info pending', () => {
+    renderAt('#/get-involved', { session: pendingGroupSession('colorstack') });
+    const link = screen.getByRole('link', { name: 'ColorStack, Info pending' });
+    expect(link).toHaveAttribute('href', '#/groups/colorstack');
+    expect(link.querySelectorAll('.pill-pending')).toHaveLength(1);
   });
 
   it('lists six student staff roles with freshness pills', () => {

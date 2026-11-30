@@ -87,9 +87,21 @@ describe('freshness', () => {
     });
   });
 
-  it('info pending: ColorStack has status Info Pending', () => {
+  it('fresh: ColorStack, updated Nov 2026', () => {
     const cs = groups.find((g) => g.group_id === 'colorstack');
-    expect(groupFreshness(cs, DEMO_TODAY)).toMatchObject({ state: 'pending', label: 'Info pending' });
+    expect(groupFreshness(cs, DEMO_TODAY)).toEqual({ state: 'fresh', label: 'Updated Nov 2026', month: 'Nov 2026' });
+  });
+
+  it('info pending: a group with status Info Pending and no description', () => {
+    // The seed has no Info pending group, so build one from ColorStack.
+    const cs = groups.find((g) => g.group_id === 'colorstack');
+    const pending = { ...cs, status: 'Info Pending', description: '', last_updated: null };
+    expect(groupFreshness(pending, DEMO_TODAY)).toMatchObject({ state: 'pending', label: 'Info pending' });
+  });
+
+  it('info pending: status Info Pending wins even with a description and a date', () => {
+    const cs = groups.find((g) => g.group_id === 'colorstack');
+    expect(groupFreshness({ ...cs, status: 'Info Pending' }, DEMO_TODAY).state).toBe('pending');
   });
 
   it('info pending: no content even if a date exists', () => {

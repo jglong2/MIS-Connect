@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { renderAt, savedState } from './test-utils.jsx';
+import { pendingGroupSession, renderAt, savedState } from './test-utils.jsx';
 import { STORAGE_KEY } from '../state/store.jsx';
 
 describe('Group detail', () => {
@@ -35,8 +35,21 @@ describe('Group detail', () => {
     expect(screen.getByText('This info is from Sep 2025. Contacts may have changed.')).toBeInTheDocument();
   });
 
-  it('info pending group shows name, category, Program Office fallback, and still the join form', () => {
+  it('ColorStack is published: description, how to join, apply link, and officers', () => {
     renderAt('#/groups/colorstack');
+    expect(screen.getByRole('heading', { level: 1, name: 'ColorStack' })).toBeInTheDocument();
+    expect(screen.getByText('Updated Nov 2026')).toHaveClass('pill-fresh');
+    expect(screen.getByText(/chapter of the national ColorStack community/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'How to join' })).toBeInTheDocument();
+    expect(screen.queryByText(/This group hasn't sent its details yet/)).not.toBeInTheDocument();
+    const rows = within(screen.getByRole('table', { name: 'Officers' })).getAllByRole('row').slice(1);
+    expect(rows[0]).toHaveTextContent('Jaimee Douglas');
+    expect(rows[0]).toHaveTextContent('primary contact');
+  });
+
+  it('info pending group shows name, category, Program Office fallback, and still the join form', () => {
+    // No seeded group is Info pending, so a session overlay makes ColorStack one.
+    renderAt('#/groups/colorstack', { session: pendingGroupSession('colorstack') });
     expect(screen.getByRole('heading', { level: 1, name: 'ColorStack' })).toBeInTheDocument();
     expect(screen.getByText('Info pending')).toHaveClass('pill-pending');
     expect(screen.getByText('Community')).toHaveClass('pill-category');

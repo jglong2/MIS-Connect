@@ -166,19 +166,21 @@ export const groups = [
     initials: 'CS',
     category: 'Community',
     owner_id: 'p-jdouglas',
-    // The Source has officers and a meeting time but no About text, so the
-    // group stays Info pending (description missing) until it sends one.
-    description: '',
+    // Officers and meeting time from The Source; the About text is made up for
+    // the demo (The Source has none for ColorStack).
+    description:
+      "ColorStack at UA is a chapter of the national ColorStack community for Black and Latinx students in computing and tech. Members get career workshops, technical interview practice, study sessions, and connections to ColorStack's national network and partner companies.",
     who_its_for: 'Support and community for Black and Latinx students in tech.',
     meeting_cadence: 'Wednesdays · 6:30 PM',
-    how_to_join: '',
+    how_to_join:
+      'Send a join request below. An officer adds you to the ColorStack Teams channel, where meetings and events are posted.',
     channel_link: '',
     channel_platform: 'Teams',
-    channel_access_note: '',
-    apply_link: '',
+    channel_access_note: 'The Teams channel is members-only, so an officer has to add you.',
+    apply_link: 'https://mysource.ua.edu/organization/colorstack',
     group_alias_email: null,
-    status: 'Info Pending',
-    last_updated: null,
+    status: 'Published',
+    last_updated: '2026-11-20',
   },
 ];
 

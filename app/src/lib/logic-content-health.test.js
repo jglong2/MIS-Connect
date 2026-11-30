@@ -24,6 +24,15 @@ const live = () => {
 
 const row = (health, key) => health.rows.find((r) => r.key === key);
 
+// The seed has no Info pending group, so these tests make ColorStack one.
+const withPendingColorStack = () => {
+  const data = live();
+  data.groups = data.groups.map((g) =>
+    g.group_id === 'colorstack' ? { ...g, status: 'Info Pending', description: '', how_to_join: '', last_updated: null } : g,
+  );
+  return data;
+};
+
 describe('due dates', () => {
   it('addDays crosses months and years in UTC', () => {
     expect(addDays('2026-11-25', 14)).toBe('2026-12-09');
@@ -62,9 +71,21 @@ describe('contentHealth (seed, demo today 2026-11-25)', () => {
 
   it('lists every group and staff role with correct counts and summary', () => {
     expect(health.rows).toHaveLength(12);
-    expect(health.counts).toMatchObject({ fresh: 5, stale: 3, pending: 4, staleGroups: 2, staleStaff: 1, pendingGroups: 1, pendingStaff: 3 });
-    expect(health.summary).toBe('2 groups and 1 staff role need review. 1 group and 3 staff roles are info pending.');
+    expect(health.counts).toMatchObject({ fresh: 6, stale: 3, pending: 3, staleGroups: 2, staleStaff: 1, pendingGroups: 0, pendingStaff: 3 });
+    expect(health.summary).toBe('2 groups and 1 staff role need review. 3 staff roles are info pending.');
     expect(health.allFresh).toBe(false);
+  });
+
+  it('an Info pending group is counted, summarized, and selectable', () => {
+    const h = contentHealth(withPendingColorStack(), live().refreshRequests, DEMO_TODAY);
+    expect(h.counts).toMatchObject({ fresh: 5, stale: 3, pending: 4, pendingGroups: 1, pendingStaff: 3 });
+    expect(h.summary).toBe('2 groups and 1 staff role need review. 1 group and 3 staff roles are info pending.');
+    expect(row(h, 'group:colorstack')).toMatchObject({
+      freshness: { state: 'pending', label: 'Info pending' },
+      contact: { name: 'Jaimee Douglas' },
+      request: null,
+      selectable: true,
+    });
   });
 
   it('primary contact for groups, first lead TA for staff roles, none for a staff role with no lead', () => {
@@ -99,7 +120,6 @@ describe('contentHealth (seed, demo today 2026-11-25)', () => {
     expect(selectable).toEqual([
       'group:aims',
       'group:women-in-tech',
-      'group:colorstack',
       'staff:mis-321-staff',
       'staff:mis-405-staff',
       'staff:mis-430-staff',
@@ -139,9 +159,11 @@ describe('draftRefreshMessage', () => {
   });
 
   it('asks a pending group for its details, greeting its primary contact', () => {
-    const msg = draftRefreshMessage(row(health, 'group:colorstack'), due, { today: DEMO_TODAY });
+    const pendingHealth = contentHealth(withPendingColorStack(), live().refreshRequests, DEMO_TODAY);
+    const msg = draftRefreshMessage(row(pendingHealth, 'group:colorstack'), due, { today: DEMO_TODAY });
     expect(msg).toMatch(/^Hi Jaimee,/);
     expect(msg).toContain("We don't have any details for ColorStack yet.");
+    expect(msg).not.toContain("Here's what we have on file");
   });
 
   it('greets a group with no contact on file as its officers', () => {

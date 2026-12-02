@@ -5,9 +5,10 @@ A clickable front-end mockup of the **Get Involved** section of the UA MIS Hub
 Changes such as join requests and the demo role last only for the browser tab's
 session (`sessionStorage`).
 
-Slice 1 has the Hub shell, the sample data, and the student side: Hub home →
-Get Involved overview → group detail with join request, staff role detail, and
-the demo role switcher. Exec and Coordinator controls come in later slices.
+It covers the student side (Hub home, Get Involved overview, group and staff
+role detail, join request), the Group Exec side (edit, Update Officer Roster,
+Join Requests), and the Coordinator side (Manage: Content Health, refresh
+requests, Approvals). See the root [README](../README.md) for a demo walkthrough.
 
 ## Run
 
@@ -30,7 +31,7 @@ double-clicking it or email it as an attachment. Routes use the URL hash
 ## Demo controls
 
 - **Avatar menu (top right):** switch between Student, Group Exec (AIMS), and
-  Coordinator. **Reset demo data** clears this session's join requests.
+  Coordinator. **Reset demo data** clears everything changed in this session.
 - **Demo "today"** is fixed at 2026-11-25 (Fall 2026), so freshness pills look the
   same on any presentation date. Change `DEMO_TODAY` in `src/data/seed.js` to move it.
 
@@ -61,6 +62,6 @@ Rules the tests enforce: every email must end in `ua.edu` (subdomains such as
 `crimson.ua.edu` are fine), and every group with officers has exactly one primary
 contact. Run `npm test -- --run` after you edit the data.
 
-The staff roles for MIS 221 and MIS 340, every officer name, and the MySOURCE and
-interest-form links are **placeholders**. Swap in real content before the 11/30
-presentation.
+Group info comes from UA's The Source. Some details are still **placeholders**:
+the lead TA emails, the Program Support card, the MySOURCE and interest-form
+links, and the Program Office email. They're flagged in `seed.js`.

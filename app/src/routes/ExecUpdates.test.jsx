@@ -86,7 +86,7 @@ describe('Edit group (CAP-7, Exec path)', () => {
       group_id: 'aims',
       source: 'Manual edit',
       status: 'Pending',
-      submitted_by: 'Molly Waldron',
+      submitted_by: 'Jane Doe',
       submitted_at: '2026-11-25',
       proposed_changes: { fields: { meeting_cadence: NEW_CADENCE }, roster: null },
     });
@@ -176,8 +176,8 @@ describe('Roster update (CAP-8, Exec path)', () => {
     expect(screen.getByRole('heading', { name: 'Parsed officers (5)' })).toBeInTheDocument();
     const table = screen.getByRole('table', { name: 'Parsed officers (5)' });
     expect(within(table).getAllByRole('row')).toHaveLength(6);
-    expect(screen.getByLabelText('Name, row 1')).toHaveValue('Molly Waldron');
-    expect(screen.getByLabelText('UA email, row 1')).toHaveValue('mwaldron@crimson.ua.edu');
+    expect(screen.getByLabelText('Name, row 1')).toHaveValue('Jane Doe');
+    expect(screen.getByLabelText('UA email, row 1')).toHaveValue('jdoe@crimson.ua.edu');
     expect(screen.getByLabelText('Title, row 4')).toHaveValue('Events');
     expect(screen.getByLabelText('UA email, row 2')).toHaveValue('dcole2@crimson.ua.edu');
     expect(screen.getByRole('radio', { name: 'Primary contact, row 1' })).toBeChecked();
@@ -226,11 +226,11 @@ describe('Roster update (CAP-8, Exec path)', () => {
     expect(sub.ai_parsed_roster[3].exec_title).toBe('Events');
     const { officers, added, removed, changed } = sub.proposed_changes.roster;
     expect(officers[3]).toMatchObject({ name: 'Omar Carter', exec_title: 'Events Chair' });
-    // With Omar's title fixed back to Events Chair, only Molly Waldron changes
+    // With Omar's title fixed back to Events Chair, only Jane Doe changes
     // (Vice President to President, now primary).
     expect(added.map((o) => o.name)).toEqual(['Devin Cole', 'Lena Park', 'Tess Nguyen']);
     expect(removed.map((o) => o.name)).toEqual(['Daniel Kim']);
-    expect(changed.map((c) => [c.after.name, c.fields])).toEqual([['Molly Waldron', ['exec_title', 'is_primary_contact']]]);
+    expect(changed.map((c) => [c.after.name, c.fields])).toEqual([['Jane Doe', ['exec_title', 'is_primary_contact']]]);
   });
 
   it('roster replaces only the officers part of an open edit submission', async () => {
@@ -288,7 +288,7 @@ describe('Roster update (CAP-8, Exec path)', () => {
     await user.paste(
       [
         'President Daniel Kim dkim14@crimson.ua.edu',
-        'Vice President Molly Waldron mwaldron@crimson.ua.edu',
+        'Vice President Jane Doe jdoe@crimson.ua.edu',
         'Events Chair Omar Carter ocarter3@crimson.ua.edu',
       ].join('\n'),
     );
@@ -352,7 +352,7 @@ describe('Returned submission and student view', () => {
     },
     pasted_roster_text: 'Events: Omar Carter ocarter3@crimson.ua.edu',
     ai_parsed_roster: [],
-    submitted_by: 'Molly Waldron',
+    submitted_by: 'Jane Doe',
     submitted_at: '2026-11-24',
     status: 'Returned',
     return_note: "Omar's title should be Events Chair.",

@@ -10,7 +10,7 @@ const NEW_CADENCE = 'Every Thursday · 6:00 PM · Alston 10';
 const RETURN_NOTE = "Omar's title should be Events Chair.";
 
 const SAMPLE_OFFICERS = [
-  { name: 'Molly Waldron', exec_title: 'President', ua_email: 'mwaldron@crimson.ua.edu', is_primary_contact: true },
+  { name: 'Jane Doe', exec_title: 'President', ua_email: 'jdoe@crimson.ua.edu', is_primary_contact: true },
   { name: 'Devin Cole', exec_title: 'Vice President', ua_email: 'dcole2@crimson.ua.edu', is_primary_contact: false },
   { name: 'Lena Park', exec_title: 'Treasurer', ua_email: 'lpark@crimson.ua.edu', is_primary_contact: false },
   { name: 'Omar Carter', exec_title: 'Events', ua_email: 'ocarter3@crimson.ua.edu', is_primary_contact: false },
@@ -26,7 +26,7 @@ const ALL_NEW_OFFICERS = [
 // The live AIMS roster typed back in.
 const LIVE_ROSTER_PASTE = [
   'President Daniel Kim dkim14@crimson.ua.edu',
-  'Vice President Molly Waldron mwaldron@crimson.ua.edu',
+  'Vice President Jane Doe jdoe@crimson.ua.edu',
   'Events Chair Omar Carter ocarter3@crimson.ua.edu',
 ].join('\n');
 
@@ -38,7 +38,7 @@ function submission(overrides = {}) {
     proposed_changes: { fields: {}, roster: { officers: SAMPLE_OFFICERS, added: [], removed: [], changed: [] } },
     pasted_roster_text: 'sample',
     ai_parsed_roster: [],
-    submitted_by: 'Molly Waldron',
+    submitted_by: 'Jane Doe',
     submitted_at: '2026-11-24',
     status: 'Pending',
     return_note: null,
@@ -110,11 +110,11 @@ describe('Manage → Approvals (CAP-12)', () => {
 
     const card = approvalCard();
     expect(within(card).getByText('Roster update (AI)')).toHaveClass('pill-category');
-    expect(within(card).getByText(/Submitted by Molly Waldron · Nov 24, 2026/)).toBeInTheDocument();
+    expect(within(card).getByText(/Submitted by Jane Doe · Nov 24, 2026/)).toBeInTheDocument();
   });
 
   it('roster card lists only Changed / Added / Removed officers, each value labeled Current / Proposed', () => {
-    // The sample post against the live roster: Molly Waldron and Omar Carter
+    // The sample post against the live roster: Jane Doe and Omar Carter
     // Changed, three new officers Added, Daniel Kim Removed.
     renderAt('#/manage/approvals', { role: 'coordinator', session: { updateSubmissions: [submission()] } });
     const card = approvalCard();
@@ -130,8 +130,8 @@ describe('Manage → Approvals (CAP-12)', () => {
     const devin = rows.find((r) => r.textContent.includes('Devin Cole'));
     expect(devin).toHaveTextContent('Current: —');
     expect(devin).toHaveTextContent('Proposed: Devin Cole · Vice President · dcole2@crimson.ua.edu');
-    expect(rows[0]).toHaveTextContent('Current: Molly Waldron · Vice President');
-    expect(rows[0]).toHaveTextContent('Proposed: Molly Waldron · President · primary contact');
+    expect(rows[0]).toHaveTextContent('Current: Jane Doe · Vice President');
+    expect(rows[0]).toHaveTextContent('Proposed: Jane Doe · President · primary contact');
     expect(rows[1]).toHaveTextContent('Current: Omar Carter · Events Chair');
     expect(rows[1]).toHaveTextContent('Proposed: Omar Carter · Events');
     // Every email shown ends in ua.edu.
@@ -149,7 +149,7 @@ describe('Manage → Approvals (CAP-12)', () => {
       ...Array(3).fill('Removed'),
     ]);
     expect(rows[2]).toHaveTextContent('Current: Daniel Kim · President · dkim14@crimson.ua.edu · primary contact');
-    expect(rows[3]).toHaveTextContent('Current: Molly Waldron · Vice President · mwaldron@crimson.ua.edu');
+    expect(rows[3]).toHaveTextContent('Current: Jane Doe · Vice President · jdoe@crimson.ua.edu');
     expect(rows[4]).toHaveTextContent('Current: Omar Carter · Events Chair · ocarter3@crimson.ua.edu');
   });
 
@@ -171,7 +171,7 @@ describe('Manage → Approvals (CAP-12)', () => {
       if (role !== 'Coordinator') await switchRole(user, role);
       go('#/groups/aims');
       expect(screen.getByText('Updated Nov 2026')).toHaveClass('pill-fresh');
-      expect(officerNames()).toEqual(['Molly Waldron', 'Devin Cole', 'Lena Park', 'Omar Carter', 'Tess Nguyen']);
+      expect(officerNames()).toEqual(['Jane Doe', 'Devin Cole', 'Lena Park', 'Omar Carter', 'Tess Nguyen']);
       expect(screen.queryByText('Daniel Kim')).not.toBeInTheDocument();
       expect(screen.queryByRole('region', { name: /Your update|Update status/ })).not.toBeInTheDocument();
       go('#/get-involved');
@@ -398,18 +398,18 @@ describe('Flow 3 → Flow 6 end to end', () => {
     await user.click(screen.getByRole('link', { name: 'Approvals (1)' }));
     const card = await screen.findByRole('article', { name: 'AIMS' });
     // Omar Carter's title was fixed back to Events Chair, so he is Unchanged;
-    // Molly Waldron moves up to President.
+    // Jane Doe moves up to President.
     expect(within(card).getByText(/Unchanged: Omar Carter \(Events Chair\)/)).toBeInTheDocument();
     const rows = within(within(card).getByRole('list', { name: 'Changes to AIMS' })).getAllByRole('listitem');
     expect(rows.map((r) => r.querySelector('.change-label').textContent)).toEqual(['Changed', 'Added', 'Added', 'Added', 'Removed']);
-    expect(rows[0]).toHaveTextContent('Proposed: Molly Waldron · President · primary contact');
+    expect(rows[0]).toHaveTextContent('Proposed: Jane Doe · President · primary contact');
     expect(rows[4]).toHaveTextContent('Current: Daniel Kim · President');
     await user.click(within(card).getByRole('button', { name: 'Approve' }));
     expect(screen.getByText('Nothing waiting for approval.')).toBeInTheDocument();
 
     await switchRole(user, 'Student');
     go('#/groups/aims');
-    expect(officerNames()).toEqual(['Molly Waldron', 'Devin Cole', 'Lena Park', 'Omar Carter', 'Tess Nguyen']);
+    expect(officerNames()).toEqual(['Jane Doe', 'Devin Cole', 'Lena Park', 'Omar Carter', 'Tess Nguyen']);
     expect(screen.getByRole('link', { name: 'dcole2@crimson.ua.edu' })).toHaveAttribute('href', 'mailto:dcole2@crimson.ua.edu');
     expect(screen.getByText('Updated Nov 2026')).toHaveClass('pill-fresh');
     expect(screen.queryByText(/This info is from/)).not.toBeInTheDocument();
@@ -479,7 +479,7 @@ describe('Coordinator direct edits (CAP-7, CAP-8)', () => {
     await screen.findByRole('heading', { level: 1, name: 'AIMS' });
 
     expect(screen.getByRole('status')).toHaveTextContent('Published. AIMS now shows Updated Nov 2026.');
-    expect(officerNames()).toEqual(['Molly Waldron', 'Devin Cole', 'Lena Park', 'Omar Carter', 'Tess Nguyen']);
+    expect(officerNames()).toEqual(['Jane Doe', 'Devin Cole', 'Lena Park', 'Omar Carter', 'Tess Nguyen']);
     expect(screen.getByText('Updated Nov 2026')).toHaveClass('pill-fresh');
     expect(savedState().updateSubmissions).toEqual([]);
   });
@@ -581,7 +581,7 @@ describe('Persistence', () => {
     renderAt('#/manage');
     expect(screen.getByRole('link', { name: 'Approvals (1)' })).toBeInTheDocument();
     go('#/groups/aims');
-    expect(officerNames()[0]).toBe('Molly Waldron');
+    expect(officerNames()[0]).toBe('Jane Doe');
     expect(screen.getByText('Updated Nov 2026')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Viewing as:/ }));

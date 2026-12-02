@@ -204,7 +204,7 @@ describe('staffLeads', () => {
   it('lists lead TAs in order; MIS 405 has none', () => {
     expect(names('mis-200-ta')).toEqual(['Liam Smith', 'Caroline Randall']);
     expect(names('mis-221-ta')).toEqual(['Jessica Weaver']);
-    expect(names('mis-321-staff')).toEqual(['Molly Waldron']);
+    expect(names('mis-321-staff')).toEqual(['Jane Doe']);
     expect(names('mis-330-staff')).toEqual(['Colin Bruyns']);
     expect(names('mis-430-staff')).toEqual(['Jykia Miller', 'Emily Garcia', 'James Nguyen']);
     expect(names('mis-405-staff')).toEqual([]);
@@ -278,7 +278,7 @@ describe('parseRoster', () => {
   it('reads the sample officer post: 5 officers, the chatter line unparsed, President primary', () => {
     const { rows, unparsed } = parseRoster(SAMPLE_OFFICER_POST);
     expect(rows).toEqual([
-      { name: 'Molly Waldron', exec_title: 'President', ua_email: 'mwaldron@crimson.ua.edu', is_primary_contact: true },
+      { name: 'Jane Doe', exec_title: 'President', ua_email: 'jdoe@crimson.ua.edu', is_primary_contact: true },
       { name: 'Devin Cole', exec_title: 'Vice President', ua_email: 'dcole2@crimson.ua.edu', is_primary_contact: false },
       { name: 'Lena Park', exec_title: 'Treasurer', ua_email: 'lpark@crimson.ua.edu', is_primary_contact: false },
       { name: 'Omar Carter', exec_title: 'Events', ua_email: 'ocarter3@crimson.ua.edu', is_primary_contact: false },
@@ -344,12 +344,12 @@ describe('diffs', () => {
   it('officerDiff: sample post against the AIMS roster', () => {
     const current = officersFor('aims', groupRoster, people);
     const { added, removed, changed, unchanged } = officerDiff(current, parseRoster(SAMPLE_OFFICER_POST).rows);
-    // Molly Waldron moves from Vice President to President (and primary), Omar
+    // Jane Doe moves from Vice President to President (and primary), Omar
     // Carter's title is shortened, Daniel Kim leaves, and three officers are new.
     expect(added.map((o) => o.name)).toEqual(['Devin Cole', 'Lena Park', 'Tess Nguyen']);
     expect(removed.map((o) => o.name)).toEqual(['Daniel Kim']);
     expect(changed.map((c) => [c.after.name, c.fields])).toEqual([
-      ['Molly Waldron', ['exec_title', 'is_primary_contact']],
+      ['Jane Doe', ['exec_title', 'is_primary_contact']],
       ['Omar Carter', ['exec_title']],
     ]);
     expect(changed[0].before).toMatchObject({ exec_title: 'Vice President', is_primary_contact: false });
@@ -373,7 +373,7 @@ describe('diffs', () => {
     expect(removed).toEqual([]);
     expect(changed.map((c) => [c.after.name, c.fields])).toEqual([
       ['Daniel Kim', ['is_primary_contact']],
-      ['Molly Waldron', ['exec_title', 'is_primary_contact']],
+      ['Jane Doe', ['exec_title', 'is_primary_contact']],
     ]);
     expect(unchanged).toHaveLength(1);
   });

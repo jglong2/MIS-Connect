@@ -309,7 +309,7 @@ export function parseRoster(text) {
 // The demo's "Use sample officer post": a messy Teams post with the new AIMS
 // officers and one chatter line the parser can't read.
 export const SAMPLE_OFFICER_POST = [
-  'Pres - Molly Waldron mwaldron@crimson.ua.edu',
+  'Pres - Jane Doe jdoe@crimson.ua.edu',
   'VP: Devin Cole (dcole2@crimson.ua.edu)',
   'treasurer lena park lpark@crimson.ua.edu',
   'Events: Omar Carter <ocarter3@crimson.ua.edu>',

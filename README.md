@@ -17,7 +17,7 @@ There's no real login. The avatar menu (top right) has a **demo role switcher**:
 | Role | Demo account | What they can do |
 |---|---|---|
 | **Student** | Griffin Long | Browse groups and student staff roles, see officers' UA emails, see how current each entry is, send a join request |
-| **Group Exec** | Molly Waldron (AIMS) | Edit the AIMS page, **Update Officer Roster** with AI, handle **Join Requests**. Every change waits for Coordinator approval |
+| **Group Exec** | Jane Doe (AIMS) | Edit the AIMS page, **Update Officer Roster** with AI, handle **Join Requests**. Every change waits for Coordinator approval |
 | **Coordinator** | Dana Ellis | Approve or return Exec updates, edit any entry directly, see **Content Health**, send AI-drafted refresh requests |
 
 **Freshness pills.** Every entry shows how current it is: green "Updated Nov 2026", amber "Needs review · Updated Sep 2025", or gray "Info pending". The demo "today" is fixed at Nov 25, 2026.

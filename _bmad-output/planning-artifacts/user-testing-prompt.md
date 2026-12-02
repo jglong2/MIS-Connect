@@ -12,7 +12,7 @@ The prototype is a single HTML file that runs offline in a browser. It has no re
   - **Freshness pills:** every card shows one. Green means "Updated Nov 2026", amber means "Needs review · Updated Sep 2025", and gray means "Info pending".
   - **Group detail page:** description, who it's for, meeting cadence, how to join, an apply link, and an officer table with UA emails. A **Request to join** form shows "Request sent" afterward.
   - **Staff role detail page:** "How you're selected" steps, how to show interest, and the lead TA's email.
-- **Group Exec (demo: Molly Waldron, AIMS)**
+- **Group Exec (demo: Jane Doe, AIMS)**
   - **Edit group:** edit the AIMS page.
   - **Paste roster update:** paste a messy officer post from Teams. An AI parser reads the post into an editable table. A "Use sample officer post" link fills in a demo post.
   - **Join requests inbox:** Mark added and Decline. One request shows a "Waiting 9 days" pill.

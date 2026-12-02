@@ -23,7 +23,7 @@ export const PROGRAM_OFFICE = {
 // supplies the student's name and UA email for the join-form prefill.
 export const DEMO_USERS = {
   student: { name: 'Griffin Long', ua_email: 'jglong2@crimson.ua.edu' },
-  exec: { name: 'Molly Waldron', ua_email: 'mwaldron@crimson.ua.edu' },
+  exec: { name: 'Jane Doe', ua_email: 'jdoe@crimson.ua.edu' },
   coordinator: { name: 'Dana Ellis', ua_email: 'dellis@ua.edu' },
 };
 
@@ -37,7 +37,7 @@ export const ROLES = [
 // email needs no opt-in step (SPEC Constraints).
 export const people = [
   // AIMS demo roster (fictional, so the Exec roster-update demo in Flows 3 and 6
-  // works as planned). Molly Waldron (below) is the AIMS Exec demo account.
+  // works as planned). Jane Doe (below) is the AIMS Exec demo account.
   { person_id: 'p-dkim', name: 'Daniel Kim', ua_email: 'dkim14@crimson.ua.edu', opt_in_date: null, removal_requested: false },
   { person_id: 'p-ocarter', name: 'Omar Carter', ua_email: 'ocarter3@crimson.ua.edu', opt_in_date: null, removal_requested: false },
   { person_id: 'p-jlucas', name: 'Jeff Lucas', ua_email: 'jslucas@ua.edu', opt_in_date: null, removal_requested: false },
@@ -67,7 +67,7 @@ export const people = [
   { person_id: 'p-lsmith', name: 'Liam Smith', ua_email: 'lsmith12@crimson.ua.edu', opt_in_date: null, removal_requested: false },
   { person_id: 'p-crandall', name: 'Caroline Randall', ua_email: 'crandall2@crimson.ua.edu', opt_in_date: null, removal_requested: false },
   { person_id: 'p-jweaver', name: 'Jessica Weaver', ua_email: 'jweaver3@crimson.ua.edu', opt_in_date: null, removal_requested: false },
-  { person_id: 'p-mwaldron', name: 'Molly Waldron', ua_email: 'mwaldron@crimson.ua.edu', opt_in_date: null, removal_requested: false },
+  { person_id: 'p-jdoe', name: 'Jane Doe', ua_email: 'jdoe@crimson.ua.edu', opt_in_date: null, removal_requested: false },
   { person_id: 'p-egarcia', name: 'Emily Garcia', ua_email: 'egarcia7@crimson.ua.edu', opt_in_date: null, removal_requested: false },
   { person_id: 'p-jnguyen', name: 'James Nguyen', ua_email: 'jnguyen9@crimson.ua.edu', opt_in_date: null, removal_requested: false },
   // Program Support lead: fictional (made up for the demo).
@@ -82,7 +82,7 @@ export const groups = [
     name: 'AIMS',
     initials: 'AI',
     category: 'Professional',
-    owner_id: 'p-mwaldron',
+    owner_id: 'p-jdoe',
     description:
       "Alabama Information Management Society. The mission of AIMS is to give students a better understanding of the growing number of opportunities in the IT industry. Meetings involve dinner and presentations from many of the MIS program's corporate partners. Each year, representatives from over 30 world-class companies come to campus to talk about industry trends, their companies, and their work, and to recruit for internships and full-time positions.",
     who_its_for: 'For students who want to understand the growing number of opportunities in the IT industry.',
@@ -190,7 +190,7 @@ export const groupRoster = [
   { group_id: 'colorstack', person_id: 'p-alemuzjuarez', exec_title: 'Treasurer', term_semester: 'Fall 2026', is_primary_contact: false },
   { group_id: 'colorstack', person_id: 'p-aingram', exec_title: 'Advisor', term_semester: 'Fall 2026', is_primary_contact: false },
   { group_id: 'aims', person_id: 'p-dkim', exec_title: 'President', term_semester: 'Fall 2026', is_primary_contact: true },
-  { group_id: 'aims', person_id: 'p-mwaldron', exec_title: 'Vice President', term_semester: 'Fall 2026', is_primary_contact: false },
+  { group_id: 'aims', person_id: 'p-jdoe', exec_title: 'Vice President', term_semester: 'Fall 2026', is_primary_contact: false },
   { group_id: 'aims', person_id: 'p-ocarter', exec_title: 'Events Chair', term_semester: 'Fall 2026', is_primary_contact: false },
   { group_id: 'women-in-tech', person_id: 'p-dpatel', exec_title: 'President', term_semester: 'Fall 2025', is_primary_contact: true },
   { group_id: 'women-in-tech', person_id: 'p-ceastis', exec_title: 'Vice President', term_semester: 'Fall 2025', is_primary_contact: false },
@@ -283,7 +283,7 @@ export const staffRoles = [
     staff_role_id: 'mis-321-staff',
     course_id: 'mis-321',
     role_title: 'Student Staff',
-    lead_person_ids: ['p-mwaldron'],
+    lead_person_ids: ['p-jdoe'],
     lead_title: 'Lead TA',
     selection_summary: '',
     selection_process: [],

@@ -152,7 +152,7 @@ describe('draftRefreshMessage', () => {
     expect(msg).toContain('Fall 2026 refresh of AIMS\'s page');
     expect(msg).toContain('meets Tuesdays · 6:30 PM · Fall and Spring semesters');
     expect(msg).toContain(
-      'officers Daniel Kim (President), Molly Waldron (Vice President), Omar Carter (Events Chair)',
+      'officers Daniel Kim (President), Jane Doe (Vice President), Omar Carter (Events Chair)',
     );
     expect(msg).toContain('by Dec 9, 2026');
     expect(msg).toMatch(/Dana Ellis$/);

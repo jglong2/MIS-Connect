@@ -25,7 +25,7 @@ const SELECTED = [
 const ALL_CARDS = [
   'AIMS → Daniel Kim',
   'Women in Technology → Diya Patel',
-  'MIS 321 Student Staff → Molly Waldron',
+  'MIS 321 Student Staff → Jane Doe',
   'MIS 405 Student Staff → no contact on file',
   'MIS 430 Student Staff → Jykia Miller',
 ];
@@ -37,7 +37,7 @@ const cadenceSub = {
   proposed_changes: { fields: { meeting_cadence: 'Every Thursday · 6:00 PM · Alston 10' }, roster: null },
   pasted_roster_text: null,
   ai_parsed_roster: null,
-  submitted_by: 'Molly Waldron',
+  submitted_by: 'Jane Doe',
   submitted_at: '2026-11-24',
   status: 'Pending',
   return_note: null,
@@ -122,7 +122,7 @@ describe('Manage → Content Health (CAP-9)', () => {
       'AIMS → Daniel Kim',
       'Women in Technology → Diya Patel',
       'ColorStack → Jaimee Douglas',
-      'MIS 321 Student Staff → Molly Waldron',
+      'MIS 321 Student Staff → Jane Doe',
       'MIS 405 Student Staff → no contact on file',
       'MIS 430 Student Staff → Jykia Miller',
     ]);
@@ -203,7 +203,7 @@ describe('Flow 5: semester refresh end to end', () => {
     const aimsMsg = within(aims).getByLabelText('Message, AIMS');
     expect(aimsMsg.value).toContain('Tuesdays · 6:30 PM · Fall and Spring semesters');
     expect(aimsMsg.value).toContain('by Dec 9, 2026');
-    expect(within(draftCard('MIS 321 Student Staff')).getByLabelText('To, MIS 321 Student Staff')).toHaveValue('mwaldron@crimson.ua.edu');
+    expect(within(draftCard('MIS 321 Student Staff')).getByLabelText('To, MIS 321 Student Staff')).toHaveValue('jdoe@crimson.ua.edu');
     expect(within(draftCard('MIS 430 Student Staff')).getByLabelText('To, MIS 430 Student Staff')).toHaveValue('jdmiller16@crimson.ua.edu');
     expect(within(draftCard('Women in Technology')).getByText(/Follow-up 2 of 2/)).toBeInTheDocument();
     // No contact: empty To.

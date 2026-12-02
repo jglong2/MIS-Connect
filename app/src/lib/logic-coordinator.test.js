@@ -116,7 +116,7 @@ describe('Coordinator helpers (slice 3a)', () => {
     };
     const { fields, roster } = submissionChanges(sub, seed);
     expect(fields.map((f) => f.field)).toEqual(['meeting_cadence']);
-    expect(roster.removed.map((o) => o.name)).toEqual(['Molly Waldron', 'Omar Carter']);
+    expect(roster.removed.map((o) => o.name)).toEqual(['Jane Doe', 'Omar Carter']);
     expect(roster.unchanged.map((o) => o.name)).toEqual(['Daniel Kim']);
     expect(submissionChanges({ ...sub, proposed_changes: { fields: {}, roster: null } }, seed)).toEqual({ fields: [], roster: null });
   });

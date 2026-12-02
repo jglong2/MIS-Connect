@@ -64,13 +64,13 @@ export default function GroupDetail({ id }) {
                 </a>
                 <a className="btn btn-outline" href={`${base}/roster`}>
                   <SparkleIcon />
-                  Paste roster update
+                  Update Officer Roster
                 </a>
               </>
             )}
             {showRequests && (
               <a className="btn btn-outline" href={`${base}/requests`}>
-                {requestCount > 0 ? `Requests (${requestCount})` : 'Requests'}
+                {requestCount > 0 ? `Join Requests (${requestCount})` : 'Join Requests'}
               </a>
             )}
           </div>

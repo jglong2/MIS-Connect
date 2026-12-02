@@ -34,7 +34,7 @@ The mockup has no real login. A **demo role switcher** in the avatar menu change
 
 **Publish rule.** An Exec's changes never reach students directly. Every Exec submission, whether a manual edit or an AI roster update, waits in the Coordinator's **Approvals** queue until the Coordinator approves or returns it. Only the Coordinator's own edits publish immediately. Students always see the last approved version.
 
-**Submission rules.** A group has at most one open submission (Pending or Returned). Edit or Paste roster update while one is open works on that submission: Edit opens it in the Edit form, and a roster paste replaces the officers part of it. Resubmitting replaces it in the queue. If the Coordinator edits a group directly while it has a pending submission, the approval card shows "The live entry changed after this was submitted." above the changes.
+**Submission rules.** A group has at most one open submission (Pending or Returned). Edit or Update Officer Roster while one is open works on that submission: Edit opens it in the Edit form, and a roster paste replaces the officers part of it. Resubmitting replaces it in the queue. If the Coordinator edits a group directly while it has a pending submission, the approval card shows "The live entry changed after this was submitted." above the changes.
 
 ## Information Architecture
 
@@ -46,8 +46,8 @@ The mockup has no real login. A **demo role switcher** in the avatar menu change
 | **Staff role detail** | Staff card | Course, role, how selection works, how to express interest, lead contact, freshness | All; edit controls for the Coordinator |
 | **Edit group** | "Edit" button, pencil icon, or "View submission" / "Edit and resubmit" on the submission banner | Form with every editable group field. Exec: "Submit for approval". Coordinator: "Save" publishes with a fresh "Updated" date | Exec (own group), Coordinator |
 | **Edit staff role** | "Edit" on staff detail | Form for selection process, how to apply, interest link | Coordinator |
-| **Roster update (AI)** | "Paste roster update" on group detail | Paste text → review the parsed roster → submit for approval (Exec) or publish (Coordinator) | Exec, Coordinator |
-| **Join requests** | "Requests (n)" header button on group detail | List of pending requests; mark added or decline | Exec (own group), Coordinator |
+| **Roster update (AI)** | "Update Officer Roster" on group detail | Paste text → review the parsed roster → submit for approval (Exec) or publish (Coordinator) | Exec, Coordinator |
+| **Join requests** | "Join Requests (n)" header button on group detail | List of pending requests; mark added or decline | Exec (own group), Coordinator |
 | **Manage** | "Manage" nav item | Page titled "Manage" with two tabs: **Content Health** (default) and **Approvals** | Coordinator |
 | **Content Health** | Manage → "Content Health" tab | Every group and staff role with freshness status; bulk refresh action | Coordinator |
 | **Approvals** | Manage → "Approvals (n)" tab, or "Review" on a group's submission banner (opens at that group's card) | Exec submissions waiting for review, each showing only what changed; approve or return with a note | Coordinator |
@@ -111,7 +111,7 @@ Visual specs are in `DESIGN.md.Components`. Component names match across both fi
 | Officer contact table | Group detail | One row per officer: name, exec title, and UA email as a `mailto:` link. The primary contact is listed first and labeled "primary contact". |
 | Join request form | Group detail | Name and UA email are prefilled and read-only (from the Hub login). The interest note is optional. Submitting replaces the form with the "Request sent" state. It is hidden for the group's own Exec. |
 | Edit controls | Cards and detail headers | Visible only to edit roles. The pencil icon and the "Edit" button both open the Edit form. |
-| AI action button | Group detail ("Paste roster update"), Content Health ("Draft refresh requests") | Opens the matching AI review page. It never publishes or sends anything by itself. |
+| AI action button | Group detail ("Update Officer Roster"), Content Health ("Draft refresh requests") | Opens the matching AI review page. It never publishes or sends anything by itself. |
 | Edit form | Edit group / staff | Group fields: name, description, who it's for, meeting cadence, how to join, apply link, channel access note. Staff fields: selection process, how to apply, interest link. **Coordinator:** "Save" → toast "Saved. {Group} now shows Updated {Mon YYYY}." → returns to the detail page with a fresh pill. **Exec:** "Submit for approval" → toast "Sent for approval. Students still see the current info until the Coordinator approves." → returns to the detail page with the pending banner; the live entry is unchanged. An open submission follows the Submission rules in Foundation. Cancel discards changes without asking. |
 | Roster paste (AI) | Roster update | Step 1: a textarea and a "Read roster" button. Step 2: a table of parsed rows (name, title, email, primary contact) with every cell editable, and unrecognized lines listed below it. Step 3: **Coordinator** "Publish roster", which updates the officers and the freshness date; **Exec** "Submit for approval", which sends the roster to Approvals under the Submission rules. Nothing leaves step 2 unreviewed. |
 | Submission banner | Group detail (Exec and Coordinator only) | Sits under the page header; students never see it. **Pending:** "Your update is waiting for Coordinator approval. Students still see the current info." with "View submission", which opens the pending version in the Edit form. The Coordinator instead sees "{Group} has an update waiting." with "Review", which opens Manage → Approvals at that group's card. **Returned:** Returned by Coordinator: "{note}" with "Edit and resubmit", which opens the returned version in the Edit form. |
@@ -204,8 +204,8 @@ Failure: the staff entry is amber, "Needs review · Updated Jan 2025". Marcus se
 
 ### Flow 3: Updating a group at officer turnover (Aaliyah, AIMS VP, laptop)
 
-1. New AIMS officers were elected. Aaliyah switches the demo role to **Group Exec (AIMS)**. The AIMS page now shows **Edit**, **Paste roster update**, and **Requests (3)**.
-2. She clicks **Paste roster update** and pastes the officer list from the group's Teams post. It's messy text with names, titles, and UA (crimson.ua.edu) emails.
+1. New AIMS officers were elected. Aaliyah switches the demo role to **Group Exec (AIMS)**. The AIMS page now shows **Edit**, **Update Officer Roster**, and **Join Requests (3)**.
+2. She clicks **Update Officer Roster** and pastes the officer list from the group's Teams post. It's messy text with names, titles, and UA (crimson.ua.edu) emails.
 3. She clicks **Read roster**. A table shows 5 parsed officers. One line ("congrats everyone!!") is flagged as unreadable and she skips it. She fixes one title in place.
 4. She clicks **Submit for approval**.
 5. **Climax:** she's returned to the AIMS page with the toast "Sent for approval. Students still see the current info until the Coordinator approves." A banner reads "Your update is waiting for Coordinator approval. Students still see the current info." The update took two minutes, not twenty, and she doesn't have to chase anyone. The Coordinator picks it up in Flow 6.
@@ -216,7 +216,7 @@ Failure: she types an officer's Gmail address. The field shows "Use the officer'
 
 ### Flow 4: Handling join requests (Aaliyah, same session)
 
-1. She clicks **Requests (3)** in the AIMS page header. Three rows; one shows an amber "Waiting 9 days" pill.
+1. She clicks **Join Requests (3)** in the AIMS page header. Three rows; one shows an amber "Waiting 9 days" pill.
 2. She adds that student to the Teams channel outside the app, then clicks **Mark added**. She marks the other two the same way.
 3. **Climax:** the page reads "No requests right now." No student is left waiting without an answer.
 

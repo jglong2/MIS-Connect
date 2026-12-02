@@ -417,10 +417,10 @@ describe('Flow 3 → Flow 6 end to end', () => {
 });
 
 describe('Coordinator direct edits (CAP-7, CAP-8)', () => {
-  it('Coordinator sees Edit, Paste roster update, and pencils on every group', () => {
+  it('Coordinator sees Edit, Update Officer Roster, and pencils on every group', () => {
     renderAt('#/groups/cmiss', { role: 'coordinator' });
     expect(screen.getByRole('link', { name: 'Edit' })).toHaveAttribute('href', '#/groups/cmiss/edit');
-    expect(screen.getByRole('link', { name: 'Paste roster update' })).toHaveAttribute('href', '#/groups/cmiss/roster');
+    expect(screen.getByRole('link', { name: 'Update Officer Roster' })).toHaveAttribute('href', '#/groups/cmiss/roster');
     go('#/get-involved');
     expect(screen.getByRole('link', { name: 'Edit AIMS' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Edit CMISS' })).toBeInTheDocument();

@@ -8,9 +8,9 @@ function rowFor(name) {
 }
 
 describe('Join requests (CAP-6)', () => {
-  it('inbox waiting: header shows Requests (3) and the 9-day-old row has a Waiting pill', () => {
+  it('inbox waiting: header shows Join Requests (3) and the 9-day-old row has a Waiting pill', () => {
     renderAt('#/groups/aims', { role: 'exec' });
-    const button = screen.getByRole('link', { name: 'Requests (3)' });
+    const button = screen.getByRole('link', { name: 'Join Requests (3)' });
     expect(button).toHaveAttribute('href', '#/groups/aims/requests');
     go('#/groups/aims/requests');
 
@@ -45,7 +45,7 @@ describe('Join requests (CAP-6)', () => {
     expect(saved).toMatchObject({ status: 'Added to channel', reviewed_by: 'Molly Waldron', reviewed_at: '2026-11-25' });
 
     go('#/groups/aims');
-    expect(screen.getByRole('link', { name: 'Requests (2)' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Join Requests (2)' })).toBeInTheDocument();
   });
 
   it('empty inbox: marking all three reads "No requests right now."', async () => {
@@ -56,7 +56,7 @@ describe('Join requests (CAP-6)', () => {
     }
     expect(screen.getByText('No requests right now.')).toBeInTheDocument();
     go('#/groups/aims');
-    expect(screen.getByRole('link', { name: 'Requests' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Join Requests' })).toBeInTheDocument();
   });
 
   it('decline: confirm sets Declined and the row leaves the inbox (not in Done)', async () => {
@@ -159,7 +159,7 @@ describe('Join requests (CAP-6)', () => {
 
   it('Coordinator can open any group inbox; Students and other-group Execs cannot', () => {
     renderAt('#/groups/cmiss', { role: 'coordinator' });
-    expect(screen.getByRole('link', { name: 'Requests' })).toHaveAttribute('href', '#/groups/cmiss/requests');
+    expect(screen.getByRole('link', { name: 'Join Requests' })).toHaveAttribute('href', '#/groups/cmiss/requests');
     expect(screen.getByRole('link', { name: 'Edit' })).toHaveAttribute('href', '#/groups/cmiss/edit');
     go('#/groups/cmiss/requests');
     expect(screen.getByText('No requests right now.')).toBeInTheDocument();

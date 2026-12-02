@@ -22,12 +22,12 @@ function openSubs() {
 }
 
 describe('Exec controls on group detail', () => {
-  it('own-group Exec sees Edit, Paste roster update, and Requests (3) in reading order', async () => {
+  it('own-group Exec sees Edit, Update Officer Roster, and Join Requests (3) in reading order', async () => {
     const user = userEvent.setup();
     renderAt('#/groups/aims', { role: 'exec' });
     const edit = screen.getByRole('link', { name: 'Edit' });
-    const roster = screen.getByRole('link', { name: 'Paste roster update' });
-    const requests = screen.getByRole('link', { name: 'Requests (3)' });
+    const roster = screen.getByRole('link', { name: 'Update Officer Roster' });
+    const requests = screen.getByRole('link', { name: 'Join Requests (3)' });
     expect(edit).toHaveAttribute('href', '#/groups/aims/edit');
     expect(roster).toHaveAttribute('href', '#/groups/aims/roster');
 
@@ -43,8 +43,8 @@ describe('Exec controls on group detail', () => {
   it('Exec on a group other than AIMS sees no Exec controls', () => {
     renderAt('#/groups/cmiss', { role: 'exec' });
     expect(screen.queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Paste roster update' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /^Requests/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Update Officer Roster' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Join Requests/ })).not.toBeInTheDocument();
     go('#/get-involved');
     expect(screen.getAllByRole('link', { name: /^Edit / })).toHaveLength(1);
     expect(screen.getByRole('link', { name: 'Edit AIMS' })).toHaveAttribute('href', '#/groups/aims/edit');
@@ -393,8 +393,8 @@ describe('Returned submission and student view', () => {
     expect(screen.queryByText(PENDING_BANNER)).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Your update' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Paste roster update' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /^Requests/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Update Officer Roster' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^Join Requests/ })).not.toBeInTheDocument();
     expect(screen.getByText(LIVE_CADENCE)).toBeInTheDocument();
     expect(screen.queryByText(NEW_CADENCE)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Request to join' })).toBeInTheDocument();
